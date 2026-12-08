@@ -1,0 +1,89 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const media = (await getCollection('media')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const categories = ['全部', '电影', '纪录片', '书', '课程', '剧集'];
+---
+<BaseLayout title="观看记录" active="media">
+  <h1 class="page-title">观看记录</h1>
+  <p class="page-desc">看过的电影、纪录片、书与课程，留一句当时的感受。</p>
+
+  <div class="filter-bar">
+    {categories.map((cat, idx) => (
+      <button type="button" class={idx === 0 ? 'on' : ''} data-cat={cat}>{cat}</button>
+    ))}
+  </div>
+
+  <ul class="media-list" id="media-list">
+    {media.map((m) => (
+      <li data-cat={m.data.category}>
+        <span class="date">{m.data.date}</span>
+        <div>
+          <span class="cat">[{m.data.category}]</span>
+          <strong>{m.data.title}</strong>
+          {m.data.creator && <span class="creator">· {m.data.creator}</span>}
+          <span class="stars">{'★'.repeat(m.data.rating)}</span>
+          <p class="comment">{m.data.comment}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
+
+<script is:inline>
+  document.querySelectorAll('.filter-bar button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-cat');
+      document.querySelectorAll('.filter-bar button').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      document.querySelectorAll('#media-list li').forEach((li) => {
+        li.style.display = (cat === '全部' || li.getAttribute('data-cat') === cat) ? '' : 'none';
+      });
+    });
+  });
+</script>
+
+<style>
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .filter-bar button {
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    padding: 4px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .filter-bar button.on {
+    background: var(--btn-active-bg);
+    border-color: var(--btn-active-bg);
+    color: var(--btn-active-fg);
+    font-weight: 600;
+  }
+  .media-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .media-list li {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 14px;
+    align-items: baseline;
+  }
+  .cat { font-family: var(--mono); font-size: 12px; color: var(--dim); margin-right: 6px; }
+  .creator { font-size: 13.5px; color: var(--muted); margin-left: 6px; }
+  .stars { color: var(--accent); font-size: 12px; margin-left: 8px; letter-spacing: 1px; }
+  .comment { font-size: 14.5px; color: var(--muted); margin-top: 3px; }
+  @media (max-width: 720px) {
+    .media-list li { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>

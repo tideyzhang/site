@@ -1,0 +1,125 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const poems = (await getCollection('poems')).sort((a, b) => b.data.issue.localeCompare(a.data.issue));
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const media = (await getCollection('media')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+<BaseLayout active="home">
+  <section class="prose">
+    <p>
+      这是 <strong>tideyzhang</strong> 的个人主页。平日是一名高中生物老师与班主任，课余喜欢读诗、记笔记、看纪录片，也常和 AI 一起做些趁手的小工具。这里按时间慢慢收拢<a href="/poems">每日一首</a>课堂诗笺、过往文章、观看记录与项目，尽量保持干净、克制。
+    </p>
+    <blockquote>
+      只要想起一生中后悔的事，梅花便落了下来；<br />
+      望着窗外，梅花便落满了南山。
+    </blockquote>
+  </section>
+
+  <div class="sec-head">
+    <h2>每日一首</h2>
+    <a href="/poems">全部诗笺 ({poems.length}) →</a>
+  </div>
+  <ul class="entry-list">
+    {poems.slice(0, 6).map((item) => (
+      <li>
+        <span class="date">{item.data.date}</span>
+        <div>
+          <a class="entry-link" href={`/poems/${item.id}`}>{item.data.issue} · {item.data.title}</a>
+          <span class="entry-sub">
+            {item.data.author}{item.data.translator ? ` / ${item.data.translator}` : ''}
+          </span>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <div class="sec-head">
+    <h2>历史文章</h2>
+    <a href="/posts">全部文章 ({posts.length}) →</a>
+  </div>
+  <ul class="entry-list">
+    {posts.slice(0, 5).map((post) => (
+      <li>
+        <span class="date">{post.data.date}</span>
+        <div>
+          <a class="entry-link" href={`/posts/${post.id}`}>{post.data.title}</a>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <div class="sec-head">
+    <h2>观看记录</h2>
+    <a href="/media">全部记录 ({media.length}) →</a>
+  </div>
+  <ul class="watch-list">
+    {media.slice(0, 4).map((m) => (
+      <li>
+        <span class="date">{m.data.date}</span>
+        <div>
+          <span class="watch-cat">[{m.data.category}]</span>
+          <strong class="watch-title">{m.data.title}</strong>
+          <span class="watch-stars">{'★'.repeat(m.data.rating)}</span>
+          <span class="watch-comment">{m.data.comment}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <div class="sec-head">
+    <h2>项目</h2>
+    <a href="/projects">查看全部 →</a>
+  </div>
+  <ul class="entry-list">
+    {projects.map((proj) => (
+      <li>
+        <span class="date">{proj.data.status}</span>
+        <div>
+          {proj.data.link ? (
+            <a class="entry-link" href={proj.data.link}>{proj.data.title}</a>
+          ) : (
+            <span style="font-weight:700;">{proj.data.title}</span>
+          )}
+          <span class="entry-sub">{proj.data.summary}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
+
+<style>
+  .watch-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .watch-list li {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+  .watch-cat {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+    margin-right: 6px;
+  }
+  .watch-title { color: var(--ink); }
+  .watch-stars {
+    color: var(--accent);
+    font-size: 12px;
+    margin: 0 8px;
+    letter-spacing: 1px;
+  }
+  .watch-comment { color: var(--muted); }
+  @media (max-width: 720px) {
+    .watch-list li { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>

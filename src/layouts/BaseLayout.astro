@@ -1,0 +1,96 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: 'home' | 'poems' | 'posts' | 'media' | 'projects' | 'about';
+}
+
+const {
+  title,
+  description = 'tideyzhang 个人网站 · 每日一首课堂诗笺、历史文章、观看记录与项目。',
+  active = 'home',
+} = Astro.props;
+const pageTitle = title ? `${title} · tideyzhang` : 'tideyzhang';
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content={description} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>{pageTitle}</title>
+  <script is:inline>
+    // 首帧防闪烁：读取用户上次选择的明暗主题，默认浅色
+    (function () {
+      const saved = localStorage.getItem('tideyzhang-theme');
+      const params = new URLSearchParams(location.search);
+      const urlTheme = params.get('theme');
+      const theme = urlTheme === 'dark' || urlTheme === 'light'
+        ? urlTheme
+        : (saved === 'dark' ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <div class="page">
+    <div class="crop tl chrome-hide"></div>
+    <div class="crop tr chrome-hide"></div>
+    <div class="crop bl chrome-hide"></div>
+    <div class="crop br chrome-hide"></div>
+
+    <header class="masthead chrome-hide">
+      <a class="site-brand" href="/"><span class="mark"></span>tideyzhang</a>
+      <div class="nav-wrap">
+        <nav class="menu">
+          <a href="/" class={active === 'home' ? 'active' : ''}>首页</a>
+          <a href="/poems" class={active === 'poems' ? 'active' : ''}>每日一首</a>
+          <a href="/posts" class={active === 'posts' ? 'active' : ''}>文章</a>
+          <a href="/media" class={active === 'media' ? 'active' : ''}>观看记录</a>
+          <a href="/projects" class={active === 'projects' ? 'active' : ''}>项目</a>
+          <a href="/about" class={active === 'about' ? 'active' : ''}>关于</a>
+        </nav>
+        <button class="icon-btn" id="global-theme-btn" title="切换白天 / 夜间配色" aria-label="切换明暗主题">☾</button>
+      </div>
+    </header>
+
+    <slot />
+
+    <footer class="colophon chrome-hide">
+      <span>© 2026 tideyzhang</span>
+      <span id="colophon-mode">LIGHT · 纸墨浅色</span>
+    </footer>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function syncThemeUI() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.querySelectorAll('[data-theme-toggle], #global-theme-btn').forEach((el) => {
+          el.textContent = isDark ? '☀' : '☾';
+          el.title = isDark ? '切换到白天浅色' : '切换到夜间深色';
+        });
+        const label = document.getElementById('colophon-mode');
+        if (label) label.textContent = isDark ? 'DARK · 夜间深色' : 'LIGHT · 纸墨浅色';
+      }
+
+      window.toggleSiteTheme = function () {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('tideyzhang-theme', next);
+        syncThemeUI();
+      };
+
+      document.addEventListener('DOMContentLoaded', () => {
+        syncThemeUI();
+        document.querySelectorAll('[data-theme-toggle], #global-theme-btn').forEach((el) => {
+          el.addEventListener('click', window.toggleSiteTheme);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

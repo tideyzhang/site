@@ -1,0 +1,22 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+<BaseLayout title="文章" active="posts">
+  <h1 class="page-title">历史文章</h1>
+  <p class="page-desc">教学随笔、班主任手记与生活记录，纯 Markdown 写作归档。</p>
+  <ul class="entry-list">
+    {posts.map((post) => (
+      <li>
+        <span class="date">{post.data.date}</span>
+        <div>
+          <a class="entry-link" href={`/posts/${post.id}`}>{post.data.title}</a>
+          {post.data.summary && <span class="entry-sub">{post.data.summary}</span>}
+        </div>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>

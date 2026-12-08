@@ -1,0 +1,236 @@
+{
+  "issue": "011",
+  "date": "2026-10-15",
+  "title": "未选择的路",
+  "author": "罗伯特·弗罗斯特",
+  "translator": "方平 译",
+  "period": "1915 年 · 美国",
+  "source": "方平译本（附英文对照与顾子欣译本）",
+  "category": "外国译诗",
+  "tags": [
+    "美国",
+    "选择与人生",
+    "英文对照",
+    "异译对照"
+  ],
+  "globalQuestions": [
+    {
+      "label": "全篇思考",
+      "text": "很多人把这首诗读成「勇敢走少有人走的路」的励志鸡汤，但仔细读完第二节和第三节，诗人真的在歌颂特立独行吗？"
+    }
+  ],
+  "stanzas": [
+    [
+      {
+        "text": "深黄的林子里有两条岔开的路，"
+      },
+      {
+        "text": "很遗憾，我，一个过路人，"
+      },
+      {
+        "text": "没法同时踏上两条征途，"
+      },
+      {
+        "text": "伫立好久，我向一条路远远望去，"
+      },
+      {
+        "text": "直到它打弯，视线被灌木丛挡住。"
+      }
+    ],
+    [
+      {
+        "text": "于是我选了另一条，不比那条差，"
+      },
+      {
+        "text": "也许我还能说出更好的理由，"
+      },
+      {
+        "text": "因为它绿草茸茸，等待人去践踏——"
+      },
+      {
+        "text": "其实讲到留下了来往的足迹，"
+      },
+      {
+        "text": "两条路，说不上差别有多大。",
+        "noteTerms": [
+          "两条路，说不上差别有多大"
+        ],
+        "questionTerms": [
+          "两条路，说不上差别有多大"
+        ],
+        "note": {
+          "label": "译本关键点",
+          "text": "原文为「Had worn them really about the same」。方平译本忠实保留了原诗最核心的反讽：两条路其实几乎一样！通行顾子欣译本译作「很少留下旅人的足迹」，恰好抹去了这层反讽（可点上方「顾子欣译本」或「英文对照」对比）。"
+        },
+        "question": {
+          "label": "思考",
+          "text": "既然两条路本来「说不上差别有多大」，为什么诗人在结尾却预言多年以后自己会叹息着说「我选了人迹更少的一条」？人总是这样为自己已做的选择赋予意义吗？"
+        }
+      }
+    ],
+    [
+      {
+        "text": "那天早晨，有两条路，相差无几，"
+      },
+      {
+        "text": "都埋在还没被踩过的落叶底下。"
+      },
+      {
+        "text": "啊，我把那第一条路留给另一天！"
+      },
+      {
+        "text": "可我知道，一条路又接上另一条，"
+      },
+      {
+        "text": "将来能否重回旧地，这就难言。"
+      }
+    ],
+    [
+      {
+        "text": "隔了多少岁月，流逝了多少时光，"
+      },
+      {
+        "text": "我将叹一口气，提起当年的旧事："
+      },
+      {
+        "text": "林子里有两条路，朝着两个方向，"
+      },
+      {
+        "text": "而我——我走上一条更少人迹的路，"
+      },
+      {
+        "text": "于是带来完全不同的一番景象。"
+      }
+    ]
+  ],
+  "bilingual": {
+    "title": "The Road Not Taken · 中英逐行对照",
+    "author": "Robert Frost（附顾子欣逐行对应译文）",
+    "note": "注意对比第二节末两行英文原文（about the same）与下方中译的差异。",
+    "pairs": [
+      [
+        {
+          "en": "Two roads diverged in a yellow wood,",
+          "zh": "黄色的树林里分出两条路，"
+        },
+        {
+          "en": "And sorry I could not travel both",
+          "zh": "可惜我不能同时去涉足，"
+        },
+        {
+          "en": "And be one traveler, long I stood",
+          "zh": "我在那路口久久伫立，"
+        },
+        {
+          "en": "And looked down one as far as I could",
+          "zh": "我向着一条路极目望去，"
+        },
+        {
+          "en": "To where it bent in the undergrowth;",
+          "zh": "直到它消失在丛林深处。"
+        }
+      ],
+      [
+        {
+          "en": "Then took the other, as just as fair,",
+          "zh": "但我却选择了另外一条路，"
+        },
+        {
+          "en": "And having perhaps the better claim,",
+          "zh": "它荒草萋萋，十分幽寂，"
+        },
+        {
+          "en": "Because it was grassy and wanted wear;",
+          "zh": "显得更诱人，更美丽；"
+        },
+        {
+          "en": "Though as for that the passing there",
+          "zh": "虽然在这条小路上，"
+        },
+        {
+          "en": "Had worn them really about the same,",
+          "zh": "很少留下旅人的足迹。"
+        }
+      ],
+      [
+        {
+          "en": "And both that morning equally lay",
+          "zh": "那天清晨落叶满地，"
+        },
+        {
+          "en": "In leaves no step had trodden black.",
+          "zh": "两条路都未经脚印污染。"
+        },
+        {
+          "en": "Oh, I kept the first for another day!",
+          "zh": "呵，留下一条路等改日再见！"
+        },
+        {
+          "en": "Yet knowing how way leads on to way,",
+          "zh": "但我知道路径延绵无尽头，"
+        },
+        {
+          "en": "I doubted if I should ever come back.",
+          "zh": "恐怕我难以再回返。"
+        }
+      ],
+      [
+        {
+          "en": "I shall be telling this with a sigh",
+          "zh": "也许多少年后在某个地方，"
+        },
+        {
+          "en": "Somewhere ages and ages hence:",
+          "zh": "我将轻声叹息将往事回顾："
+        },
+        {
+          "en": "Two roads diverged in a wood, and I—",
+          "zh": "一片树林里分出两条路——"
+        },
+        {
+          "en": "I took the one less traveled by,",
+          "zh": "而我选择了人迹更少的一条，"
+        },
+        {
+          "en": "And that has made all the difference.",
+          "zh": "从此决定了我一生的道路。"
+        }
+      ]
+    ]
+  },
+  "altTranslation": {
+    "label": "顾子欣译本",
+    "translator": "顾子欣 译（通行对照版）",
+    "note": "曾入选旧人教版九年级教材的经典流传译本，可与主栏方平译本对比第二节的差异。",
+    "stanzas": [
+      [
+        "黄色的树林里分出两条路，",
+        "可惜我不能同时去涉足，",
+        "我在那路口久久伫立，",
+        "我向着一条路极目望去，",
+        "直到它消失在丛林深处。"
+      ],
+      [
+        "但我却选择了另外一条路，",
+        "它荒草萋萋，十分幽寂，",
+        "显得更诱人，更美丽；",
+        "虽然在这条小路上，",
+        "很少留下旅人的足迹。"
+      ],
+      [
+        "那天清晨落叶满地，",
+        "两条路都未经脚印污染。",
+        "呵，留下一条路等改日再见！",
+        "但我知道路径延绵无尽头，",
+        "恐怕我难以再回返。"
+      ],
+      [
+        "也许多少年后在某个地方，",
+        "我将轻声叹息将往事回顾：",
+        "一片树林里分出两条路——",
+        "而我选择了人迹更少的一条，",
+        "从此决定了我一生的道路。"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const poems = (await getCollection('poems')).sort((a, b) => b.data.issue.localeCompare(a.data.issue));
+const categories = ['全部', '古诗词', '中国现当代诗', '外国译诗', '先秦古文'];
+---
+<BaseLayout title="每日一首" active="poems">
+  <h1 class="page-title">每日一首</h1>
+  <p class="page-desc">
+    共收录 {poems.length} 篇课堂共读诗笺。默认呈现纯净全文，可按需逐步开启「原位注释」「思考问题」「英文对照」或「课堂大屏」。
+  </p>
+
+  <div class="filter-bar">
+    {categories.map((cat, idx) => (
+      <button type="button" class={idx === 0 ? 'on' : ''} data-cat={cat}>{cat}</button>
+    ))}
+  </div>
+
+  <ul class="entry-list" id="poem-list">
+    {poems.map((item) => (
+      <li data-cat={item.data.category}>
+        <span class="date">{item.data.date}</span>
+        <div>
+          <a class="entry-link" href={`/poems/${item.id}`}>{item.data.issue} · {item.data.title}</a>
+          <span class="entry-sub">
+            {item.data.author}{item.data.translator ? ` / ${item.data.translator}` : ''}
+            {item.data.bilingual ? ' · 含英文对照' : ''}
+          </span>
+        </div>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
+
+<script is:inline>
+  document.querySelectorAll('.filter-bar button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.getAttribute('data-cat');
+      document.querySelectorAll('.filter-bar button').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      document.querySelectorAll('#poem-list li').forEach((li) => {
+        li.style.display = (cat === '全部' || li.getAttribute('data-cat') === cat) ? '' : 'none';
+      });
+    });
+  });
+</script>
+
+<style>
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .filter-bar button {
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    padding: 4px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .filter-bar button.on {
+    background: var(--btn-active-bg);
+    border-color: var(--btn-active-bg);
+    color: var(--btn-active-fg);
+    font-weight: 600;
+  }
+</style>

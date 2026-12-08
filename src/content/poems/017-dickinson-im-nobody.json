@@ -1,0 +1,101 @@
+{
+  "issue": "017",
+  "date": "2026-11-10",
+  "title": "我是无名之辈，你是谁？",
+  "author": "艾米莉·狄金森",
+  "translator": "江枫 译",
+  "period": "约 1861 年 · 美国",
+  "source": "江枫译本（附 J288 手稿英文对照）",
+  "category": "外国译诗",
+  "tags": [
+    "美国",
+    "反虚荣与幽默",
+    "英文对照"
+  ],
+  "globalQuestions": [
+    {
+      "label": "全篇思考",
+      "text": "全诗只有八行，却充满鬼马俏皮的悄悄话语气——试着用小声耳语的语调读一读第一节。"
+    }
+  ],
+  "stanzas": [
+    [
+      {
+        "text": "我是无名之辈，你是谁？"
+      },
+      {
+        "text": "你，也是，无名之辈？"
+      },
+      {
+        "text": "这就有了我们一对！可是别声张！"
+      },
+      {
+        "text": "你知道，他们会大肆张扬！"
+      }
+    ],
+    [
+      {
+        "text": "做个，显要人物，好不无聊！",
+        "questionTerms": [
+          "做个，显要人物，好不无聊"
+        ],
+        "question": {
+          "label": "思考",
+          "text": "在人人都想被看见、被点赞的时代，为什么狄金森偏偏觉得当个「显要人物」像六月泥沼里的青蛙一样无聊？"
+        }
+      },
+      {
+        "text": "像个青蛙，向仰慕的泥沼——"
+      },
+      {
+        "text": "在整个六月，把个人的姓名"
+      },
+      {
+        "text": "聒噪——何等招摇！"
+      }
+    ]
+  ],
+  "bilingual": {
+    "title": "I'm Nobody! Who are you? · 中英对照",
+    "author": "Emily Dickinson (J288 / Fr260 手稿本)",
+    "note": "江枫译本为照顾中文节奏作了跨行重组（如将 Don't tell! 并入第 3 行），对照栏按原行序保留双方原文，可将错位当作译本观察点。",
+    "pairs": [
+      [
+        {
+          "en": "I'm Nobody! Who are you?",
+          "zh": "我是无名之辈，你是谁？"
+        },
+        {
+          "en": "Are you — Nobody — too?",
+          "zh": "你，也是，无名之辈？"
+        },
+        {
+          "en": "Then there's a pair of us!",
+          "zh": "这就有了我们一对！可是别声张！"
+        },
+        {
+          "en": "Don't tell! they'd advertise — you know!",
+          "zh": "你知道，他们会大肆张扬！"
+        }
+      ],
+      [
+        {
+          "en": "How dreary — to be — Somebody!",
+          "zh": "做个，显要人物，好不无聊！"
+        },
+        {
+          "en": "How public — like a Frog —",
+          "zh": "像个青蛙，向仰慕的泥沼——"
+        },
+        {
+          "en": "To tell one's name — the livelong June —",
+          "zh": "在整个六月，把个人的姓名"
+        },
+        {
+          "en": "To an admiring Bog!",
+          "zh": "聒噪——何等招摇！"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,495 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const poems = (await getCollection('poems')).sort((a, b) => a.data.issue.localeCompare(b.data.issue));
+  return poems.map((entry, idx) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      prev: idx > 0 ? poems[idx - 1] : null,
+      next: idx < poems.length - 1 ? poems[idx + 1] : null,
+    },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+const poem = entry.data;
+
+const hasNotes = poem.stanzas.some((st) => st.some((ln) => ln.note || (ln.noteTerms && ln.noteTerms.length > 0)));
+const hasQuestions = Boolean(poem.globalQuestions && poem.globalQuestions.length > 0)
+  || poem.stanzas.some((st) => st.some((ln) => ln.question || (ln.questionTerms && ln.questionTerms.length > 0)));
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?: string[]): string {
+  type Mark = { start: number; end: number; kind: 'note' | 'q' };
+  const marks: Mark[] = [];
+  const collect = (terms: string[] | undefined, kind: 'note' | 'q') => {
+    if (!terms) return;
+    for (const term of terms) {
+      if (!term) continue;
+      const idx = text.indexOf(term);
+      if (idx !== -1) {
+        marks.push({ start: idx, end: idx + term.length, kind });
+      }
+    }
+  };
+  collect(noteTerms, 'note');
+  collect(questionTerms, 'q');
+  if (marks.length === 0) return escapeHtml(text);
+
+  marks.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+  const merged: Mark[] = [];
+  for (const m of marks) {
+    if (merged.length === 0 || m.start >= merged[merged.length - 1].end) {
+      merged.push(m);
+    }
+  }
+
+  let out = '';
+  let cursor = 0;
+  for (const m of merged) {
+    if (m.start > cursor) out += escapeHtml(text.slice(cursor, m.start));
+    const cls = m.kind === 'note' ? 'term-note' : 'term-q';
+    out += `<span class="${cls}">${escapeHtml(text.slice(m.start, m.end))}</span>`;
+    cursor = m.end;
+  }
+  if (cursor < text.length) out += escapeHtml(text.slice(cursor));
+  return out;
+}
+---
+<BaseLayout title={`${poem.title} · 每日一首`} active="poems">
+  <div class="poem-bar">
+    <div class="meta-left">
+      <b>#{poem.issue}</b> · {poem.date}{poem.source ? ` · ${poem.source}` : ''}
+    </div>
+    <div class="mode-strip">
+      <button id="b-clean" class="on" type="button" title="仅看纯净全文">纯净全文</button>
+      {hasNotes && <button id="b-notes" type="button" title="快捷键 N：原位显隐注释">原位注释</button>}
+      {hasQuestions && <button id="b-qs" type="button" title="快捷键 Q：原位显隐思考问题">思考问题</button>}
+      {poem.bilingual && <button id="b-biling" type="button" title="查看英文原诗与逐行对照">英文对照</button>}
+      {poem.altTranslation && <button id="b-alt" type="button" title="查看另一译本对照">{poem.altTranslation.label}</button>}
+      <button id="b-cls" type="button" title="快捷键 F：隐藏无关元素，保持当前配色">课堂大屏</button>
+      <button class="cls-only-theme" data-theme-toggle type="button" title="切换白天 / 夜间配色">☾</button>
+    </div>
+  </div>
+
+  <div class="poem-header">
+    <div>
+      <h1>{poem.title}</h1>
+      {poem.subtitle && <div class="poem-subtitle">{poem.subtitle}</div>}
+    </div>
+    <div class="author">
+      {poem.author}{poem.translator ? ` / ${poem.translator}` : ''}
+      {poem.period ? <small>{poem.period}</small> : null}
+    </div>
+  </div>
+
+  <!-- 针对全诗的思考问题：开启「思考问题」时出现在诗文开头 -->
+  {poem.globalQuestions && poem.globalQuestions.length > 0 && (
+    <aside class="q-inline q-global">
+      {poem.globalQuestions.map((gq) => (
+        <div class="q-item">
+          <strong>{gq.label ?? '全篇思考'}</strong>
+          <span>{gq.text}</span>
+        </div>
+      ))}
+    </aside>
+  )}
+
+  <article class="poem-body">
+    {poem.stanzas.map((stanza) => (
+      <div class="stanza">
+        {stanza.map((line) => (
+          <div class="line-unit">
+            <div class="pline" set:html={renderAnnotatedLine(line.text, line.noteTerms, line.questionTerms)} />
+            {line.note && (
+              <div class="note-inline">
+                <strong>{line.note.label ?? '原位注'}</strong>
+                <span>{line.note.text}</span>
+              </div>
+            )}
+            {line.question && (
+              <div class="q-inline">
+                <strong>{line.question.label ?? '思考'}</strong>
+                <span>{line.question.text}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    ))}
+  </article>
+
+  <!-- 可选：英文原诗与逐行对照区（点击顶部「英文对照」展开） -->
+  {poem.bilingual && (
+    <section class="extra-panel biling-panel">
+      <div class="extra-head">
+        <h2>{poem.bilingual.title ?? '英文原诗对照'}</h2>
+        {poem.bilingual.author && <span>{poem.bilingual.author}</span>}
+      </div>
+      {poem.bilingual.note && <p class="extra-note">{poem.bilingual.note}</p>}
+      <div class="biling-body">
+        {poem.bilingual.pairs.map((group) => (
+          <div class="biling-stanza">
+            {group.map((pair) => (
+              <div class="biling-pair">
+                <div class="en-line">{pair.en}</div>
+                <div class="zh-line">{pair.zh}</div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- 可选：异译对照区（如 011 顾子欣译本） -->
+  {poem.altTranslation && (
+    <section class="extra-panel alt-panel">
+      <div class="extra-head">
+        <h2>{poem.altTranslation.label}</h2>
+        <span>{poem.altTranslation.translator}</span>
+      </div>
+      {poem.altTranslation.note && <p class="extra-note">{poem.altTranslation.note}</p>}
+      <div class="alt-body">
+        {poem.altTranslation.stanzas.map((st) => (
+          <div class="stanza">
+            {st.map((ln) => <div class="pline">{ln}</div>)}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {poem.relatedNote && (
+    <p class="related-note chrome-hide">{poem.relatedNote}</p>
+  )}
+
+  <nav class="poem-foot-nav chrome-hide">
+    <div>
+      {prev ? <a href={`/poems/${prev.id}`}>← 上一期：{prev.data.issue} · {prev.data.title}</a> : <span></span>}
+    </div>
+    <div>
+      {next ? <a href={`/poems/${next.id}`}>下一期：{next.data.issue} · {next.data.title} →</a> : <a href="/poems">返回全部诗笺</a>}
+    </div>
+  </nav>
+</BaseLayout>
+
+<script is:inline>
+  (function () {
+    const bClean = document.getElementById('b-clean');
+    const bNotes = document.getElementById('b-notes');
+    const bQs = document.getElementById('b-qs');
+    const bBiling = document.getElementById('b-biling');
+    const bAlt = document.getElementById('b-alt');
+    const bCls = document.getElementById('b-cls');
+
+    function sync() {
+      const hasNotes = document.body.classList.contains('show-notes');
+      const hasQs = document.body.classList.contains('show-questions');
+      const hasBiling = document.body.classList.contains('show-biling');
+      const hasAlt = document.body.classList.contains('show-alt');
+      const isCls = document.body.classList.contains('classroom');
+      bClean?.classList.toggle('on', !hasNotes && !hasQs && !hasBiling && !hasAlt);
+      bNotes?.classList.toggle('on', hasNotes);
+      bQs?.classList.toggle('on', hasQs);
+      bBiling?.classList.toggle('on', hasBiling);
+      bAlt?.classList.toggle('on', hasAlt);
+      bCls?.classList.toggle('on', isCls);
+      if (bCls) bCls.textContent = isCls ? '退出大屏' : '课堂大屏';
+    }
+
+    // 课堂大屏：只隐藏无关元素、放大字号，绝对不修改当前明暗主题！
+    function toggleClassroom() {
+      document.body.classList.toggle('classroom');
+      sync();
+    }
+
+    bClean?.addEventListener('click', () => {
+      document.body.classList.remove('show-notes', 'show-questions', 'show-biling', 'show-alt');
+      sync();
+    });
+    bNotes?.addEventListener('click', () => {
+      document.body.classList.toggle('show-notes');
+      sync();
+    });
+    bQs?.addEventListener('click', () => {
+      document.body.classList.toggle('show-questions');
+      sync();
+    });
+    bBiling?.addEventListener('click', () => {
+      document.body.classList.toggle('show-biling');
+      sync();
+    });
+    bAlt?.addEventListener('click', () => {
+      document.body.classList.toggle('show-alt');
+      sync();
+    });
+    bCls?.addEventListener('click', toggleClassroom);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if ((e.key === 'n' || e.key === 'N') && bNotes) {
+        document.body.classList.toggle('show-notes');
+        sync();
+      } else if ((e.key === 'q' || e.key === 'Q') && bQs) {
+        document.body.classList.toggle('show-questions');
+        sync();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleClassroom();
+      } else if (e.key === 'Escape' && document.body.classList.contains('classroom')) {
+        document.body.classList.remove('classroom');
+        sync();
+      }
+    });
+
+    const p = new URLSearchParams(location.search);
+    if (p.get('notes') === '1') document.body.classList.add('show-notes');
+    if (p.get('q') === '1') document.body.classList.add('show-questions');
+    if (p.get('biling') === '1') document.body.classList.add('show-biling');
+    if (p.get('alt') === '1') document.body.classList.add('show-alt');
+    if (p.get('cls') === '1') document.body.classList.add('classroom');
+    sync();
+  })();
+</script>
+
+<style>
+  .poem-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 30px;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .meta-left { font-family: var(--mono); }
+  .meta-left b { color: var(--accent); font-weight: 600; }
+
+  .mode-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .mode-strip button {
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    padding: 4px 11px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .mode-strip button:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .mode-strip button.on {
+    background: var(--btn-active-bg);
+    border-color: var(--btn-active-bg);
+    color: var(--btn-active-fg);
+    font-weight: 600;
+  }
+  #b-qs.on {
+    background: var(--q-color);
+    border-color: var(--q-color);
+    color: #FAF9F6;
+  }
+  :global(html[data-theme="dark"]) #b-qs.on {
+    color: #161C24;
+  }
+  .cls-only-theme { display: none; }
+  :global(body.classroom) .cls-only-theme { display: inline-flex; }
+
+  .poem-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 26px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .poem-header h1 {
+    font-family: var(--kai);
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--ink);
+  }
+  .poem-subtitle {
+    font-family: var(--kai);
+    font-size: 18px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .poem-header .author {
+    font-family: var(--kai);
+    font-size: 20px;
+    color: var(--muted);
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .poem-header .author small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+  :global(body.classroom) .poem-header h1 { font-size: 46px; }
+  :global(body.classroom) .poem-header .author { font-size: 24px; }
+
+  .poem-body, .alt-body {
+    font-family: var(--kai);
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.78;
+    color: var(--ink);
+  }
+  :global(body.classroom) .poem-body,
+  :global(body.classroom) .alt-body {
+    font-size: 40px;
+    line-height: 1.66;
+  }
+  .stanza + .stanza { margin-top: 26px; }
+  :global(body.classroom) .stanza + .stanza { margin-top: 34px; }
+  .pline { margin-bottom: 2px; }
+
+  .pline :global(.term-note),
+  .pline :global(.term-q) {
+    border-bottom: 1.5px dashed transparent;
+    transition: all .18s;
+  }
+  :global(body.show-notes) .pline :global(.term-note) {
+    border-bottom-color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0 2px;
+  }
+  :global(body.show-questions) .pline :global(.term-q) {
+    border-bottom-color: var(--q-color);
+    background: var(--q-soft);
+    padding: 0 2px;
+  }
+
+  .note-inline {
+    display: none;
+    margin: 9px 0 16px;
+    padding: 10px 16px;
+    border-left: 2.5px solid var(--accent);
+    background: var(--note-bg);
+    font-family: var(--serif);
+    font-size: 15.5px;
+    font-weight: 400;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+  .note-inline strong {
+    color: var(--accent);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    margin-right: 8px;
+    letter-spacing: .04em;
+  }
+  :global(body.show-notes) .note-inline { display: block; }
+  :global(body.classroom) .note-inline { font-size: 21px; padding: 14px 20px; margin: 12px 0 22px; }
+  :global(body.classroom) .note-inline strong { font-size: 18px; }
+
+  .q-inline {
+    display: none;
+    margin: 9px 0 16px;
+    padding: 10px 16px;
+    border-left: 2.5px solid var(--q-color);
+    background: var(--q-bg);
+    font-family: var(--serif);
+    font-size: 15.5px;
+    font-weight: 400;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+  .q-inline.q-global { margin: 0 0 26px; padding: 12px 18px; }
+  .q-inline .q-item + .q-item { margin-top: 6px; }
+  .q-inline strong {
+    color: var(--q-color);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    margin-right: 8px;
+    letter-spacing: .04em;
+  }
+  :global(body.show-questions) .q-inline { display: block; }
+  :global(body.classroom) .q-inline { font-size: 21px; padding: 14px 20px; margin: 12px 0 22px; }
+  :global(body.classroom) .q-inline.q-global { margin: 0 0 30px; }
+  :global(body.classroom) .q-inline strong { font-size: 18px; }
+
+  /* 英文对照与异译扩展区 */
+  .extra-panel {
+    display: none;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px dashed var(--rule);
+  }
+  :global(body.show-biling) .biling-panel { display: block; }
+  :global(body.show-alt) .alt-panel { display: block; }
+  .extra-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .extra-head h2 {
+    font-family: Georgia, var(--kai);
+    font-size: 22px;
+    color: var(--accent);
+  }
+  .extra-head span { font-size: 14px; color: var(--muted); }
+  .extra-note { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  .biling-stanza + .biling-stanza { margin-top: 24px; }
+  .biling-pair { margin-bottom: 10px; }
+  .en-line { font-family: Georgia, serif; font-size: 22px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+  .zh-line { font-family: var(--kai); font-size: 19px; color: var(--muted); line-height: 1.5; }
+  :global(body.classroom) .en-line { font-size: 29px; }
+  :global(body.classroom) .zh-line { font-size: 24px; }
+
+  .related-note {
+    margin-top: 34px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--rule);
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .poem-foot-nav {
+    margin-top: 38px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+  }
+  .poem-foot-nav a {
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .poem-foot-nav a:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+</style>
