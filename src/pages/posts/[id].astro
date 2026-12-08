@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../utils/url';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', ({ data }) => !data.draft);
@@ -22,6 +23,6 @@ const { Content } = await render(post);
     <Content />
   </article>
   <p style="margin-top:40px;font-family:var(--sans);font-size:13.5px;">
-    <a class="entry-link" href="/posts">← 返回全部文章</a>
+    <a class="entry-link" href={withBase('/posts')}>← 返回全部文章</a>
   </p>
 </BaseLayout>

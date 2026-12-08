@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../utils/url';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
@@ -13,7 +14,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
       <li>
         <div class="proj-head">
           {p.data.link ? (
-            <a class="entry-link" href={p.data.link} style="font-weight:700;font-size:17px;">{p.data.title}</a>
+            <a class="entry-link" href={withBase(p.data.link)} style="font-weight:700;font-size:17px;">{p.data.title}</a>
           ) : (
             <strong style="font-size:17px;">{p.data.title}</strong>
           )}

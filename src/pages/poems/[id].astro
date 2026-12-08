@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../utils/url';
 
 export async function getStaticPaths() {
   const poems = (await getCollection('poems')).sort((a, b) => a.data.issue.localeCompare(b.data.issue));
@@ -175,10 +176,10 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
 
   <nav class="poem-foot-nav chrome-hide">
     <div>
-      {prev ? <a href={`/poems/${prev.id}`}>← 上一期：{prev.data.issue} · {prev.data.title}</a> : <span></span>}
+      {prev ? <a href={withBase(`/poems/${prev.id}`)}>← 上一期：{prev.data.issue} · {prev.data.title}</a> : <span></span>}
     </div>
     <div>
-      {next ? <a href={`/poems/${next.id}`}>下一期：{next.data.issue} · {next.data.title} →</a> : <a href="/poems">返回全部诗笺</a>}
+      {next ? <a href={withBase(`/poems/${next.id}`)}>下一期：{next.data.issue} · {next.data.title} →</a> : <a href={withBase('/poems')}>返回全部诗笺</a>}
     </div>
   </nav>
 </BaseLayout>

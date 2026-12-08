@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../utils/url';
 
 const poems = (await getCollection('poems')).sort((a, b) => b.data.issue.localeCompare(a.data.issue));
 const categories = ['全部', '古诗词', '中国现当代诗', '外国译诗', '先秦古文'];
@@ -22,7 +23,7 @@ const categories = ['全部', '古诗词', '中国现当代诗', '外国译诗',
       <li data-cat={item.data.category}>
         <span class="date">{item.data.date}</span>
         <div>
-          <a class="entry-link" href={`/poems/${item.id}`}>{item.data.issue} · {item.data.title}</a>
+          <a class="entry-link" href={withBase(`/poems/${item.id}`)}>{item.data.issue} · {item.data.title}</a>
           <span class="entry-sub">
             {item.data.author}{item.data.translator ? ` / ${item.data.translator}` : ''}
             {item.data.bilingual ? ' · 含英文对照' : ''}
