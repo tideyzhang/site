@@ -26,8 +26,14 @@ const poems = defineCollection({
     translator: z.string().optional(),
     period: z.string().optional(),
     source: z.string().optional(),
-    category: z.enum(['古诗词', '中国现当代诗', '外国译诗', '先秦古文']).default('中国现当代诗'),
+    category: z.enum(['古诗词', '中国现当代诗', '外国译诗', '先秦古文', '经典共读']).default('中国现当代诗'),
+    isProse: z.boolean().default(false),
     tags: z.array(z.string()).default([]),
+    introBlocks: z.array(z.object({
+      heading: z.string(),
+      paragraphs: z.array(z.string()),
+    })).optional(),
+    stanzaHeadings: z.array(z.string()).optional(),
     globalQuestions: z.array(z.object({
       label: z.string().optional(),
       text: z.string(),

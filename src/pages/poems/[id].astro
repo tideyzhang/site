@@ -93,7 +93,19 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     </div>
   </div>
 
-  <!-- 针对全诗的思考问题：开启「思考问题」时出现在诗文开头 -->
+  <!-- 可选导读背景块（如长篇经典共读的作者简介与故事背景，纯净全文态也直接呈现） -->
+  {poem.introBlocks && poem.introBlocks.length > 0 && (
+    <section class="intro-blocks">
+      {poem.introBlocks.map((blk) => (
+        <div class="intro-block">
+          <h2>{blk.heading}</h2>
+          {blk.paragraphs.map((para) => <p>{para}</p>)}
+        </div>
+      ))}
+    </section>
+  )}
+
+  <!-- 针对全诗的思考问题：开启「思考问题」时出现在正文开头 -->
   {poem.globalQuestions && poem.globalQuestions.length > 0 && (
     <aside class="q-inline q-global">
       {poem.globalQuestions.map((gq) => (
@@ -105,9 +117,12 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     </aside>
   )}
 
-  <article class="poem-body">
-    {poem.stanzas.map((stanza) => (
+  <article class={`poem-body ${poem.isProse ? 'is-prose' : ''}`}>
+    {poem.stanzas.map((stanza, sIdx) => (
       <div class="stanza">
+        {poem.stanzaHeadings && poem.stanzaHeadings[sIdx] && (
+          <h3 class="stanza-heading">{poem.stanzaHeadings[sIdx]}</h3>
+        )}
         {stanza.map((line) => (
           <div class="line-unit">
             <div class="pline" set:html={renderAnnotatedLine(line.text, line.noteTerms, line.questionTerms)} />
@@ -361,13 +376,71 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     line-height: 1.78;
     color: var(--ink);
   }
+  .poem-body.is-prose {
+    font-family: var(--kai);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.9;
+  }
+  .poem-body.is-prose .pline {
+    margin-bottom: 12px;
+    text-indent: 2em;
+  }
   :global(body.classroom) .poem-body,
   :global(body.classroom) .alt-body {
     font-size: 40px;
     line-height: 1.66;
   }
+  :global(body.classroom) .poem-body.is-prose {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.82;
+  }
   .stanza + .stanza { margin-top: 26px; }
+  .poem-body.is-prose .stanza + .stanza {
+    margin-top: 34px;
+    padding-top: 24px;
+    border-top: 1px dashed var(--rule);
+  }
   :global(body.classroom) .stanza + .stanza { margin-top: 34px; }
+  .stanza-heading {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  :global(body.classroom) .stanza-heading {
+    font-size: 20px;
+    margin-bottom: 18px;
+  }
+  .intro-blocks {
+    margin-bottom: 30px;
+    padding: 18px 22px;
+    background: var(--note-bg);
+    border-left: 2.5px solid var(--rule-strong);
+  }
+  .intro-block + .intro-block { margin-top: 16px; }
+  .intro-block h2 {
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .intro-block p {
+    font-family: var(--serif);
+    font-size: 15.5px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .intro-block p:last-child { margin-bottom: 0; }
+  :global(body.classroom) .intro-blocks { padding: 22px 26px; margin-bottom: 34px; }
+  :global(body.classroom) .intro-block h2 { font-size: 19px; }
+  :global(body.classroom) .intro-block p { font-size: 22px; line-height: 1.75; }
   .pline { margin-bottom: 2px; }
 
   .pline :global(.term-note),

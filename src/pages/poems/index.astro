@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withBase } from '../../utils/url';
 
 const poems = (await getCollection('poems')).sort((a, b) => b.data.issue.localeCompare(a.data.issue));
-const categories = ['全部', '古诗词', '中国现当代诗', '外国译诗', '先秦古文'];
+const categories = ['全部', '古诗词', '中国现当代诗', '外国译诗', '先秦古文', '经典共读'];
 ---
 <BaseLayout title="每日一首" active="poems">
   <h1 class="page-title">每日一首</h1>
