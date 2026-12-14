@@ -12,20 +12,25 @@
    - 打开默认呈现**纯净全文**（无下划线、无注释、无问题）；
    - **原位注释（`N`）**：使用**绛红（浅色）/ 暖金（深色）**虚线标注与左侧细竖线，直接展开在对应诗句下方；
    - **思考问题（`Q`）**：使用**石青靛蓝（浅色）/ 天青蓝（深色）**与注释严格分色；针对全篇的问题置于**标题下方、正文开头**（`globalQuestions`），针对句段的问题原位嵌在对应诗句下方（`line.question`）；
-   - 英文诗按需通过 `bilingual` / `altTranslation` 在控制条提供「英文对照」与异译对照开关。
+   - 英文诗按需通过 `bilingual` / `altTranslation` 在控制条提供「英文对照」与异译对照开关；长篇共读可按需使用 `isProse`、`introBlocks`、`stanzaHeadings`。
 
-## 内容目录（纯文本维护）
+## 内容目录与可视化编辑
 
 | 栏目 | 路径 | 格式 |
 | :--- | :--- | :--- |
-| 每日一首 | `src/content/poems/*.json` | JSON（现收录 001–025 共 26 篇；新诗可与 `../班主任工作/每日一首/已分享诗单.md` 同步） |
+| 每日一首 | `src/content/poems/*.json` | JSON（新篇可与 `../班主任工作/每日一首/已分享诗单.md` 同步） |
 | 历史文章 | `src/content/posts/*.md` | Markdown |
 | 观看记录 | `src/content/media/*.json` | JSON（电影 / 纪录片 / 书 / 课程 / 剧集） |
 | 项目作品 | `src/content/projects/*.json` | JSON |
+| 首页与关于 | `src/content/site.json` | JSON（供 `index.astro` 与 `about.astro` 读取） |
+
+- **本地可视化后台**：`admin/server.mjs` + `admin/index.html`（零依赖，仅监听 `127.0.0.1:4322`），可通过 `npm run admin` 或双击 `启动编辑后台.command` 启动，支持本地校验与一键发布到 GitHub。
+- **云端 Pages CMS**：根目录 `.pages.yml`（启用 `settings.content.merge: true`），登录 `https://app.pagescms.org` 即可在任意浏览器在线编辑并直接提交回仓库。
 
 ## 常用命令
 
 ```bash
+npm run admin    # 启动本地可视化编辑后台（http://127.0.0.1:4322）
 npm run dev      # 本地预览（http://localhost:4321）
 npm run build    # 构建静态站点至 dist/（校验全部 Zod Schema）
 npm run preview  # 预览静态产物

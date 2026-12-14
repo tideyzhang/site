@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>tideyzhang · 可视化编辑后台</title>
+<style>
+  :root {
+    --bg: #F6F4EF;
+    --panel: #FCFBF8;
+    --ink: #1F2226;
+    --ink-soft: #3D434A;
+    --muted: #6A7078;
+    --dim: #9298A0;
+    --rule: #DFDAD0;
+    --accent: #A62C3B;
+    --accent-bg: #F8EFEF;
+    --q: #235B84;
+    --q-bg: #EEF4F8;
+    --ok: #256D4A;
+    --sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --kai: 'LXGW ZhenKai', 'Kaiti SC', 'KaiTi', 'Songti SC', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 顶部栏 */
+  header.topbar {
+    height: 56px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--rule);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .brand .sq { width: 8px; height: 8px; background: var(--accent); display: inline-block; }
+  .brand span.sub { font-family: var(--sans); font-size: 12px; color: var(--muted); font-weight: 500; }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .status-pill {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .status-pill.dirty { color: var(--accent); border-color: rgba(166, 44, 59, 0.4); background: var(--accent-bg); }
+  .btn {
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    padding: 6px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: all .15s;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #FAF9F6; font-weight: 600; }
+  .btn.primary:hover { opacity: .9; }
+  .btn.publish { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.publish:hover { opacity: .9; }
+  .btn.danger { color: var(--accent); border-color: rgba(166, 44, 59, 0.35); }
+  .btn.danger:hover { background: var(--accent-bg); }
+  .btn.sm { font-size: 12px; padding: 3px 9px; border-radius: 4px; }
+  .btn.q-btn { color: var(--q); border-color: rgba(35, 91, 132, 0.35); }
+  .btn.q-btn.active { background: var(--q); color: #fff; border-color: var(--q); }
+  .btn.n-btn { color: var(--accent); border-color: rgba(166, 44, 59, 0.35); }
+  .btn.n-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* 主体三栏布局 */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 164px 270px 1fr;
+    min-height: 0;
+  }
+  nav.sections {
+    background: var(--panel);
+    border-right: 1px solid var(--rule);
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  nav.sections button {
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  nav.sections button:hover { background: var(--bg); color: var(--ink); }
+  nav.sections button.active { background: var(--ink); color: #FAF9F6; font-weight: 600; }
+  .nav-tip {
+    margin-top: auto;
+    font-size: 11.5px;
+    color: var(--dim);
+    line-height: 1.6;
+    padding: 10px 8px;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* 中栏列表 */
+  aside.list-col {
+    background: var(--bg);
+    border-right: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .list-head {
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    gap: 8px;
+  }
+  .list-head input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+  }
+  .list-items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .list-item {
+    padding: 9px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all .12s;
+  }
+  .list-item:hover { background: var(--panel); }
+  .list-item.active {
+    background: var(--panel);
+    border-color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .list-item .li-top { display: flex; justify-content: space-between; font-size: 11.5px; font-family: var(--mono); color: var(--dim); margin-bottom: 2px; }
+  .list-item .li-top b { color: var(--accent); }
+  .list-item .li-title { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-item .li-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  /* 右栏编辑区 */
+  main.editor-col {
+    overflow-y: auto;
+    padding: 24px 32px 72px;
+    background: var(--panel);
+  }
+  .editor-wrap { max-width: 860px; margin: 0 auto; }
+  .empty-state { color: var(--muted); text-align: center; padding: 80px 20px; font-size: 15px; }
+
+  .card {
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    background: var(--panel);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .card-head h3 { font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: .04em; }
+  .card-head h3.accent { color: var(--accent); }
+  .card-head h3.q { color: var(--q); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field select,
+  .field textarea {
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    font-family: var(--sans);
+    outline: none;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--ink);
+    background: #fff;
+  }
+  .field textarea { resize: vertical; line-height: 1.65; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); margin-top: 22px; }
+
+  /* 诗节与诗行卡片 */
+  .stanza-box {
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    background: var(--bg);
+  }
+  .stanza-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stanza-bar .badge { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+  .stanza-bar input {
+    flex: 1;
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+
+  .line-card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .line-main {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .line-main textarea {
+    flex: 1;
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: var(--kai);
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink);
+    resize: vertical;
+    min-height: 32px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    outline: none;
+  }
+  .line-main textarea:focus { border-color: var(--rule); background: var(--bg); }
+  .line-tools { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; }
+
+  .sub-panel {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+  }
+  .sub-panel.note-panel { background: var(--accent-bg); border-left: 3px solid var(--accent); }
+  .sub-panel.q-panel { background: var(--q-bg); border-left: 3px solid var(--q); }
+  .sub-panel .sp-row { display: grid; grid-template-columns: 120px 1fr; gap: 8px; margin-bottom: 6px; }
+  .sub-panel input, .sub-panel textarea {
+    border: 1px solid rgba(0,0,0,0.12);
+    background: rgba(255,255,255,0.85);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 13px;
+    width: 100%;
+    font-family: var(--sans);
+  }
+
+  /* 轻块（导读/全篇思考） */
+  .sub-block {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .sub-block.q-style { background: var(--q-bg); border-color: rgba(35, 91, 132, 0.25); }
+
+  /* Markdown 预览 */
+  .md-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .md-preview {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 14px 16px;
+    background: #fff;
+    font-family: 'Songti SC', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.85;
+    overflow-y: auto;
+    min-height: 360px;
+  }
+  .md-preview p { margin-bottom: 12px; }
+  .md-preview h2, .md-preview h3 { margin: 16px 0 8px; font-family: var(--sans); }
+  .md-preview blockquote { border-left: 2px solid var(--rule); padding-left: 12px; color: var(--muted); margin: 12px 0; }
+
+  /* 底部日志抽屉 / Toast */
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+    display: none;
+    z-index: 90;
+  }
+  .toast.ok { background: var(--ok); }
+  .toast.err { background: var(--accent); }
+
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(20, 24, 30, 0.45);
+    display: none; place-items: center; z-index: 100; padding: 20px;
+  }
+  .modal-mask.open { display: grid; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    width: min(640px, 94vw);
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+  }
+  .modal h3 { font-size: 16px; margin-bottom: 10px; }
+  .modal pre {
+    background: #1B2028;
+    color: #E6EDF3;
+    padding: 14px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow: auto;
+    max-height: 360px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 10px 0 14px;
+  }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="sq"></span>tideyzhang
+      <span class="sub">可视化编辑后台（本地）</span>
+    </div>
+    <div class="top-actions">
+      <span class="status-pill" id="git-pill">Git 状态检查中…</span>
+      <button class="btn" id="btn-save" onclick="saveCurrent()">保存修改 (⌘S)</button>
+      <button class="btn" id="btn-build" onclick="runBuild()">校验构建</button>
+      <button class="btn publish" id="btn-publish" onclick="openPublishModal()">一键发布到 GitHub</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <nav class="sections">
+      <button class="active" data-sec="poems" onclick="switchSection('poems')">每日一首</button>
+      <button data-sec="posts" onclick="switchSection('posts')">历史文章</button>
+      <button data-sec="media" onclick="switchSection('media')">观看记录</button>
+      <button data-sec="projects" onclick="switchSection('projects')">项目作品</button>
+      <button data-sec="site" onclick="switchSection('site')">首页与关于</button>
+      <div class="nav-tip">
+        所有改动直接写入 <code>src/content/</code>，与 AI 协作和 GitHub 网页完全同步。
+      </div>
+    </nav>
+
+    <aside class="list-col" id="list-col">
+      <div class="list-head">
+        <input id="search-input" type="text" placeholder="搜索标题 / 期号…" oninput="renderList()" />
+        <button class="btn primary sm" onclick="createNew()">+ 新建</button>
+      </div>
+      <div class="list-items" id="list-items"></div>
+    </aside>
+
+    <main class="editor-col">
+      <div class="editor-wrap" id="editor-wrap">
+        <div class="empty-state">请从左侧选择一条内容，或点击「+ 新建」。</div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 发布 / 构建日志弹窗 -->
+  <div class="modal-mask" id="modal-mask">
+    <div class="modal">
+      <h3 id="modal-title">一键发布到 GitHub</h3>
+      <div id="modal-commit-wrap" class="field" style="display:none;">
+        <label>本次更新说明（Commit Message，可留空自动生成）</label>
+        <input type="text" id="commit-msg" placeholder="例如：update: 微调《麦田里的守望者（一）》注释" />
+      </div>
+      <pre id="modal-log" style="display:none;"></pre>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">关闭</button>
+        <button class="btn publish" id="modal-confirm-btn" style="display:none;" onclick="confirmPublish()">开始校验并推送</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSection = 'poems';
+    let itemsList = [];
+    let currentFilename = null;
+    let currentData = null;
+    let isDirty = false;
+
+    function toast(msg, kind = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + kind;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function markDirty() {
+      isDirty = true;
+      const btn = document.getElementById('btn-save');
+      btn.classList.add('primary');
+      btn.textContent = '保存修改 *';
+    }
+    function clearDirty() {
+      isDirty = false;
+      const btn = document.getElementById('btn-save');
+      btn.classList.remove('primary');
+      btn.textContent = '保存修改 (⌘S)';
+    }
+
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      return await res.json();
+    }
+
+    async function refreshGitStatus() {
+      const r = await api('/api/git-status');
+      const pill = document.getElementById('git-pill');
+      const n = (r.changes || []).filter(Boolean).length;
+      if (n === 0) {
+        pill.textContent = '与 GitHub 已同步';
+        pill.className = 'status-pill';
+      } else {
+        pill.textContent = `本地有 ${n} 处未发布改动`;
+        pill.className = 'status-pill dirty';
+      }
+    }
+
+    async function switchSection(sec) {
+      if (isDirty && !confirm('当前编辑尚未保存，确定切换吗？')) return;
+      clearDirty();
+      currentSection = sec;
+      currentFilename = null;
+      currentData = null;
+      document.querySelectorAll('nav.sections button').forEach(b => {
+        b.classList.toggle('active', b.dataset.sec === sec);
+      });
+      const listCol = document.getElementById('list-col');
+      if (sec === 'site') {
+        listCol.style.display = 'none';
+        document.querySelector('.workspace').style.gridTemplateColumns = '164px 1fr';
+        await loadSiteConfig();
+      } else {
+        listCol.style.display = 'flex';
+        document.querySelector('.workspace').style.gridTemplateColumns = '164px 270px 1fr';
+        await loadList();
+      }
+    }
+
+    async function loadList(selectFilename = null) {
+      const r = await api(`/api/list?type=${currentSection}`);
+      itemsList = r.items || [];
+      renderList();
+      const target = selectFilename || (itemsList[0] && itemsList[0].filename);
+      if (target) {
+        await openItem(target);
+      } else {
+        document.getElementById('editor-wrap').innerHTML = '<div class="empty-state">该栏目暂无条目，点击左上角「+ 新建」开始。</div>';
+      }
+    }
+
+    function renderList() {
+      const kw = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const box = document.getElementById('list-items');
+      const filtered = itemsList.filter(it =>
+        !kw || (it.title + ' ' + it.subtitle + ' ' + it.date + ' ' + (it.author || '')).toLowerCase().includes(kw)
+      );
+      box.innerHTML = filtered.map(it => `
+        <div class="list-item ${it.filename === currentFilename ? 'active' : ''}" onclick="openItem('${it.filename.replace(/'/g, "\\'")}')">
+          <div class="li-top"><b>${esc(it.subtitle || '')}</b><span>${esc(it.date || '')}</span></div>
+          <div class="li-title">${esc(it.title)}</div>
+          ${it.author ? `<div class="li-sub">${esc(it.author)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function openItem(filename) {
+      if (isDirty && filename !== currentFilename && !confirm('当前修改尚未保存，确定放弃并切换吗？')) return;
+      clearDirty();
+      const r = await api(`/api/item?type=${currentSection}&filename=${encodeURIComponent(filename)}`);
+      if (!r.ok) return toast(r.error || '读取失败', 'err');
+      currentFilename = r.filename;
+      currentData = r.data;
+      renderList();
+      renderEditor();
+    }
+
+    function createNew() {
+      if (isDirty && !confirm('当前修改尚未保存，确定新建吗？')) return;
+      clearDirty();
+      const today = new Date().toISOString().slice(0, 10);
+      if (currentSection === 'poems') {
+        const nums = itemsList.map(x => parseInt(x.issue, 10)).filter(n => !isNaN(n));
+        const nextNum = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0');
+        currentFilename = `${nextNum}-new-poem.json`;
+        currentData = {
+          issue: nextNum, date: today, title: '', subtitle: '', author: '', translator: '',
+          period: '', source: '', category: '中国现当代诗', isProse: false, tags: [],
+          introBlocks: [], stanzaHeadings: [''], globalQuestions: [],
+          stanzas: [[{ text: '' }]], relatedNote: ''
+        };
+      } else if (currentSection === 'posts') {
+        currentFilename = `${today}-new-post.md`;
+        currentData = { title: '新文章', date: today, summary: '', tags: [], draft: false, body: '' };
+      } else if (currentSection === 'media') {
+        currentFilename = `${today.slice(0, 7)}-new-media.json`;
+        currentData = { title: '', category: '电影', date: today.slice(0, 7), creator: '', rating: 5, comment: '' };
+      } else if (currentSection === 'projects') {
+        const nextOrd = itemsList.length + 1;
+        currentFilename = `${String(nextOrd).padStart(2, '0')}-new-project.json`;
+        currentData = { title: '', status: '持续维护', summary: '', tags: [], link: '', order: nextOrd };
+      }
+      renderList();
+      renderEditor();
+      markDirty();
+      toast('已创建草稿，请填写后点击「保存修改」');
+    }
+
+    async function loadSiteConfig() {
+      const r = await api('/api/site');
+      if (!r.ok) return toast('读取站点配置失败', 'err');
+      currentData = r.data;
+      renderSiteEditor();
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderEditor() {
+      if (currentSection === 'poems') renderPoemEditor();
+      else if (currentSection === 'posts') renderPostEditor();
+      else if (currentSection === 'media') renderMediaEditor();
+      else if (currentSection === 'projects') renderProjectEditor();
+    }
+
+    /* ==================== 1. 每日一首可视化编辑器 ==================== */
+    function renderPoemEditor() {
+      const d = currentData;
+      d.stanzas = d.stanzas || [[{ text: '' }]];
+      d.introBlocks = d.introBlocks || [];
+      d.globalQuestions = d.globalQuestions || [];
+      d.stanzaHeadings = d.stanzaHeadings || [];
+
+      const wrap = document.getElementById('editor-wrap');
+      wrap.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <h3>基本信息与文件名</h3>
+            <button class="btn danger sm" onclick="deleteCurrent()">删除此篇</button>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>文件名（保存后生成对应路径）</label><input type="text" value="${esc(currentFilename)}" oninput="currentFilename=this.value;markDirty()" /></div>
+            <div class="field"><label>期号（如 029）</label><input type="text" value="${esc(d.issue)}" oninput="currentData.issue=this.value;markDirty()" /></div>
+            <div class="field"><label>日期（YYYY-MM-DD）</label><input type="text" value="${esc(d.date)}" oninput="currentData.date=this.value;markDirty()" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>标题</label><input type="text" value="${esc(d.title)}" oninput="currentData.title=this.value;markDirty()" /></div>
+            <div class="field"><label>副题（可选）</label><input type="text" value="${esc(d.subtitle || '')}" oninput="currentData.subtitle=this.value||undefined;markDirty()" /></div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>作者</label><input type="text" value="${esc(d.author)}" oninput="currentData.author=this.value;markDirty()" /></div>
+            <div class="field"><label>译者（可选，如 孙仲旭 译）</label><input type="text" value="${esc(d.translator || '')}" oninput="currentData.translator=this.value||undefined;markDirty()" /></div>
+            <div class="field"><label>体裁分类</label>
+              <select onchange="currentData.category=this.value;markDirty()">
+                ${['古诗词', '中国现当代诗', '外国译诗', '先秦古文', '经典共读'].map(c => `<option value="${c}" ${d.category===c?'selected':''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>年代/国别（如 1984 年秋）</label><input type="text" value="${esc(d.period || '')}" oninput="currentData.period=this.value||undefined;markDirty()" /></div>
+            <div class="field"><label>出处说明（可选）</label><input type="text" value="${esc(d.source || '')}" oninput="currentData.source=this.value||undefined;markDirty()" /></div>
+            <label class="check-row"><input type="checkbox" ${d.isProse ? 'checked' : ''} onchange="currentData.isProse=this.checked;markDirty()" /> 散文/长文段落排版（自动首行缩进）</label>
+          </div>
+          <div class="field"><label>标签（用中文或英文逗号分隔）</label><input type="text" value="${esc((d.tags||[]).join('，'))}" oninput="currentData.tags=this.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);markDirty()" /></div>
+        </div>
+
+        <!-- 导读背景块 -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="accent">开头导读背景（可选，纯净全文态也显示）</h3>
+            <button class="btn sm" onclick="addIntroBlock()">+ 添加导读块</button>
+          </div>
+          ${d.introBlocks.length === 0 ? '<div style="font-size:13px;color:var(--dim);">暂无导读块（适合长篇经典共读时交代作者与故事背景）。</div>' : d.introBlocks.map((b, i) => `
+            <div class="sub-block">
+              <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <input type="text" style="flex:1;border:1px solid var(--rule);padding:6px 8px;border-radius:5px;" placeholder="导读小标题（如 作者背景）" value="${esc(b.heading)}" oninput="currentData.introBlocks[${i}].heading=this.value;markDirty()" />
+                <button class="btn danger sm" onclick="currentData.introBlocks.splice(${i},1);markDirty();renderPoemEditor()">删除</button>
+              </div>
+              <textarea rows="3" style="width:100%;border:1px solid var(--rule);padding:8px;border-radius:5px;font-size:13.5px;line-height:1.65;" placeholder="每空一行分一段" oninput="currentData.introBlocks[${i}].paragraphs=this.value.split(/\\n\\s*\\n/).map(s=>s.trim()).filter(Boolean);markDirty()">${esc((b.paragraphs||[]).join('\n\n'))}</textarea>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- 全篇思考 -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="q">全篇思考（开启「思考问题」时出现在正文开头 · 石青色）</h3>
+            <button class="btn q-btn sm" onclick="addGlobalQ()">+ 添加全篇思考</button>
+          </div>
+          ${d.globalQuestions.length === 0 ? '<div style="font-size:13px;color:var(--dim);">暂无全篇思考问题。</div>' : d.globalQuestions.map((g, i) => `
+            <div class="sub-block q-style">
+              <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <input type="text" style="width:130px;border:1px solid rgba(35,91,132,0.25);padding:5px 8px;border-radius:5px;background:#fff;" value="${esc(g.label || '全篇思考')}" oninput="currentData.globalQuestions[${i}].label=this.value;markDirty()" />
+                <button class="btn danger sm" style="margin-left:auto;" onclick="currentData.globalQuestions.splice(${i},1);markDirty();renderPoemEditor()">删除</button>
+              </div>
+              <textarea rows="2" style="width:100%;border:1px solid rgba(35,91,132,0.25);padding:7px 9px;border-radius:5px;background:#fff;font-size:13.5px;" oninput="currentData.globalQuestions[${i}].text=this.value;markDirty()">${esc(g.text)}</textarea>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- 分节与逐行原位注问 -->
+        <div class="card">
+          <div class="card-head">
+            <h3>正文分节与原位注问（点击每行右侧按钮即可加注释或思考题）</h3>
+            <button class="btn primary sm" onclick="addStanza()">+ 新增一节</button>
+          </div>
+          ${d.stanzas.map((st, sIdx) => `
+            <div class="stanza-box">
+              <div class="stanza-bar">
+                <span class="badge">第 ${sIdx + 1} 节</span>
+                <input type="text" placeholder="可选：本节场景小标题（普通诗歌留空即可）" value="${esc((d.stanzaHeadings && d.stanzaHeadings[sIdx]) || '')}" oninput="setStanzaHeading(${sIdx}, this.value)" />
+                <button class="btn sm" onclick="bulkPaste(${sIdx})">批量粘贴</button>
+                <button class="btn sm" onclick="addLine(${sIdx})">+ 加一行</button>
+                ${d.stanzas.length > 1 ? `<button class="btn danger sm" onclick="removeStanza(${sIdx})">删节</button>` : ''}
+              </div>
+              ${st.map((ln, lIdx) => `
+                <div class="line-card">
+                  <div class="line-main">
+                    <textarea rows="${ln.text && ln.text.length > 42 ? 3 : 1}" placeholder="输入诗句或段落正文…" oninput="currentData.stanzas[${sIdx}][${lIdx}].text=this.value;markDirty()">${esc(ln.text)}</textarea>
+                    <div class="line-tools">
+                      <button class="btn sm n-btn ${ln.note ? 'active' : ''}" onclick="toggleLineNote(${sIdx},${lIdx})">${ln.note ? '删原位注' : '+ 原位注'}</button>
+                      <button class="btn sm q-btn ${ln.question ? 'active' : ''}" onclick="toggleLineQ(${sIdx},${lIdx})">${ln.question ? '删思考' : '+ 思考'}</button>
+                      <button class="btn sm" title="上移" onclick="moveLine(${sIdx},${lIdx},-1)">↑</button>
+                      <button class="btn sm" title="下移" onclick="moveLine(${sIdx},${lIdx},1)">↓</button>
+                      <button class="btn sm danger" title="删除该行" onclick="removeLine(${sIdx},${lIdx})">×</button>
+                    </div>
+                  </div>
+                  ${ln.note ? `
+                    <div class="sub-panel note-panel">
+                      <div class="sp-row">
+                        <input type="text" placeholder="标签（如 字词注）" value="${esc(ln.note.label || '原位注')}" oninput="currentData.stanzas[${sIdx}][${lIdx}].note.label=this.value;markDirty()" />
+                        <input type="text" placeholder="正文里要画绛红虚线的词（多个用逗号隔开，可留空）" value="${esc((ln.noteTerms||[]).join('，'))}" oninput="setTerms(${sIdx},${lIdx},'noteTerms',this.value)" />
+                      </div>
+                      <textarea rows="2" placeholder="输入原位注释内容…" oninput="currentData.stanzas[${sIdx}][${lIdx}].note.text=this.value;markDirty()">${esc(ln.note.text)}</textarea>
+                    </div>
+                  ` : ''}
+                  ${ln.question ? `
+                    <div class="sub-panel q-panel">
+                      <div class="sp-row">
+                        <input type="text" placeholder="标签（如 思考）" value="${esc(ln.question.label || '思考')}" oninput="currentData.stanzas[${sIdx}][${lIdx}].question.label=this.value;markDirty()" />
+                        <input type="text" placeholder="正文里要画石青虚线的词（多个用逗号隔开，可留空）" value="${esc((ln.questionTerms||[]).join('，'))}" oninput="setTerms(${sIdx},${lIdx},'questionTerms',this.value)" />
+                      </div>
+                      <textarea rows="2" placeholder="输入原位课堂思考问题…" oninput="currentData.stanzas[${sIdx}][${lIdx}].question.text=this.value;markDirty()">${esc(ln.question.text)}</textarea>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="card">
+          <div class="field" style="margin-bottom:0;">
+            <label>文末关联/拓展附注（可选，日常模式显示在文末）</label>
+            <textarea rows="2" oninput="currentData.relatedNote=this.value||undefined;markDirty()">${esc(d.relatedNote || '')}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function addIntroBlock() { currentData.introBlocks.push({ heading: '', paragraphs: [''] }); markDirty(); renderPoemEditor(); }
+    function addGlobalQ() { currentData.globalQuestions.push({ label: '全篇思考', text: '' }); markDirty(); renderPoemEditor(); }
+    function addStanza() { currentData.stanzas.push([{ text: '' }]); markDirty(); renderPoemEditor(); }
+    function removeStanza(s) {
+      if (!confirm('确定删除这一整节吗？')) return;
+      currentData.stanzas.splice(s, 1);
+      if (currentData.stanzaHeadings) currentData.stanzaHeadings.splice(s, 1);
+      markDirty(); renderPoemEditor();
+    }
+    function setStanzaHeading(s, val) {
+      if (!currentData.stanzaHeadings) currentData.stanzaHeadings = [];
+      while (currentData.stanzaHeadings.length <= s) currentData.stanzaHeadings.push('');
+      currentData.stanzaHeadings[s] = val;
+      markDirty();
+    }
+    function addLine(s) { currentData.stanzas[s].push({ text: '' }); markDirty(); renderPoemEditor(); }
+    function removeLine(s, l) {
+      currentData.stanzas[s].splice(l, 1);
+      if (currentData.stanzas[s].length === 0) currentData.stanzas[s].push({ text: '' });
+      markDirty(); renderPoemEditor();
+    }
+    function moveLine(s, l, delta) {
+      const arr = currentData.stanzas[s];
+      const t = l + delta;
+      if (t < 0 || t >= arr.length) return;
+      [arr[l], arr[t]] = [arr[t], arr[l]];
+      markDirty(); renderPoemEditor();
+    }
+    function toggleLineNote(s, l) {
+      const ln = currentData.stanzas[s][l];
+      if (ln.note) { delete ln.note; delete ln.noteTerms; }
+      else { ln.note = { label: '原位注', text: '' }; }
+      markDirty(); renderPoemEditor();
+    }
+    function toggleLineQ(s, l) {
+      const ln = currentData.stanzas[s][l];
+      if (ln.question) { delete ln.question; delete ln.questionTerms; }
+      else { ln.question = { label: '思考', text: '' }; }
+      markDirty(); renderPoemEditor();
+    }
+    function setTerms(s, l, key, val) {
+      const terms = val.split(/[,，]/).map(x => x.trim()).filter(Boolean);
+      if (terms.length) currentData.stanzas[s][l][key] = terms;
+      else delete currentData.stanzas[s][l][key];
+      markDirty();
+    }
+    function bulkPaste(s) {
+      const txt = prompt('粘贴整段诗句或文字（每行将自动拆成一条，追加到本节）：');
+      if (!txt) return;
+      const lines = txt.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (currentData.stanzas[s].length === 1 && !currentData.stanzas[s][0].text) currentData.stanzas[s] = [];
+      for (const ln of lines) currentData.stanzas[s].push({ text: ln });
+      markDirty(); renderPoemEditor();
+    }
+
+    /* ==================== 2. 历史文章 Markdown 编辑器 ==================== */
+    function renderMdPreview(md) {
+      return esc(md)
+        .replace(/^### (.*)$/gm, '<h3>$1</h3>')
+        .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+        .replace(/^&gt; (.*)$/gm, '<blockquote>$1</blockquote>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .split(/\n\s*\n/).map(p => p.startsWith('<h') || p.startsWith('<blockquote') ? p : `<p>${p.replace(/\n/g, '<br/>')}</p>`).join('');
+    }
+    function renderPostEditor() {
+      const d = currentData;
+      document.getElementById('editor-wrap').innerHTML = `
+        <div class="card">
+          <div class="card-head"><h3>文章信息</h3><button class="btn danger sm" onclick="deleteCurrent()">删除文章</button></div>
+          <div class="grid-2">
+            <div class="field"><label>文件名（.md）</label><input type="text" value="${esc(currentFilename)}" oninput="currentFilename=this.value;markDirty()" /></div>
+            <div class="field"><label>日期</label><input type="text" value="${esc(d.date)}" oninput="currentData.date=this.value;markDirty()" /></div>
+          </div>
+          <div class="field"><label>文章标题</label><input type="text" value="${esc(d.title)}" oninput="currentData.title=this.value;markDirty()" /></div>
+          <div class="field"><label>一句话摘要</label><input type="text" value="${esc(d.summary || '')}" oninput="currentData.summary=this.value;markDirty()" /></div>
+          <div class="grid-2">
+            <div class="field"><label>标签（逗号分隔）</label><input type="text" value="${esc((d.tags||[]).join('，'))}" oninput="currentData.tags=this.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);markDirty()" /></div>
+            <label class="check-row"><input type="checkbox" ${d.draft ? 'checked' : ''} onchange="currentData.draft=this.checked;markDirty()" /> 设为草稿（不在公开页面显示）</label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>正文（左写 Markdown · 右看实时排版）</h3></div>
+          <div class="md-split">
+            <div class="field" style="margin:0;">
+              <textarea rows="18" oninput="currentData.body=this.value;markDirty();document.getElementById('md-prev').innerHTML=renderMdPreview(this.value)">${esc(d.body || '')}</textarea>
+            </div>
+            <div class="md-preview" id="md-prev">${renderMdPreview(d.body || '')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==================== 3. 观看记录编辑器 ==================== */
+    function renderMediaEditor() {
+      const d = currentData;
+      document.getElementById('editor-wrap').innerHTML = `
+        <div class="card">
+          <div class="card-head"><h3>观看记录</h3><button class="btn danger sm" onclick="deleteCurrent()">删除记录</button></div>
+          <div class="grid-2">
+            <div class="field"><label>文件名（.json）</label><input type="text" value="${esc(currentFilename)}" oninput="currentFilename=this.value;markDirty()" /></div>
+            <div class="field"><label>日期（如 2026-12）</label><input type="text" value="${esc(d.date)}" oninput="currentData.date=this.value;markDirty()" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>作品名称</label><input type="text" value="${esc(d.title)}" oninput="currentData.title=this.value;markDirty()" /></div>
+            <div class="field"><label>类型</label>
+              <select onchange="currentData.category=this.value;markDirty()">
+                ${['电影', '纪录片', '书', '课程', '剧集'].map(c => `<option value="${c}" ${d.category===c?'selected':''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>导演 / 作者 / 主讲（可选）</label><input type="text" value="${esc(d.creator || '')}" oninput="currentData.creator=this.value||undefined;markDirty()" /></div>
+            <div class="field"><label>评分（1–5 星）</label>
+              <select onchange="currentData.rating=Number(this.value);markDirty()">
+                ${[5,4,3,2,1].map(n => `<option value="${n}" ${Number(d.rating)===n?'selected':''}>${'★'.repeat(n)} (${n})</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="field"><label>一句话短评</label><textarea rows="4" oninput="currentData.comment=this.value;markDirty()">${esc(d.comment || '')}</textarea></div>
+        </div>
+      `;
+    }
+
+    /* ==================== 4. 项目作品编辑器 ==================== */
+    function renderProjectEditor() {
+      const d = currentData;
+      document.getElementById('editor-wrap').innerHTML = `
+        <div class="card">
+          <div class="card-head"><h3>项目作品</h3><button class="btn danger sm" onclick="deleteCurrent()">删除项目</button></div>
+          <div class="grid-3">
+            <div class="field"><label>文件名（.json）</label><input type="text" value="${esc(currentFilename)}" oninput="currentFilename=this.value;markDirty()" /></div>
+            <div class="field"><label>状态（如 持续维护 / 已完成）</label><input type="text" value="${esc(d.status || '持续维护')}" oninput="currentData.status=this.value;markDirty()" /></div>
+            <div class="field"><label>排序（数字越小越靠前）</label><input type="number" value="${esc(d.order ?? 10)}" oninput="currentData.order=Number(this.value);markDirty()" /></div>
+          </div>
+          <div class="field"><label>项目名称</label><input type="text" value="${esc(d.title)}" oninput="currentData.title=this.value;markDirty()" /></div>
+          <div class="field"><label>项目简介</label><textarea rows="3" oninput="currentData.summary=this.value;markDirty()">${esc(d.summary || '')}</textarea></div>
+          <div class="grid-2">
+            <div class="field"><label>标签（逗号分隔）</label><input type="text" value="${esc((d.tags||[]).join('，'))}" oninput="currentData.tags=this.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);markDirty()" /></div>
+            <div class="field"><label>跳转链接（可选，如 /poems 或 https://...）</label><input type="text" value="${esc(d.link || '')}" oninput="currentData.link=this.value||undefined;markDirty()" /></div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==================== 5. 首页与关于页编辑器 ==================== */
+    function renderSiteEditor() {
+      const d = currentData;
+      document.getElementById('editor-wrap').innerHTML = `
+        <div class="card">
+          <div class="card-head"><h3>首页自述与引诗</h3></div>
+          <div class="field">
+            <label>首页自我介绍</label>
+            <textarea rows="4" oninput="currentData.homeIntro=this.value;markDirty()">${esc(d.homeIntro || '')}</textarea>
+          </div>
+          <div class="field">
+            <label>首页引诗（每行一句）</label>
+            <textarea rows="3" oninput="currentData.epigraphLines=this.value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);markDirty()">${esc((d.epigraphLines||[]).join('\n'))}</textarea>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>「关于」页面正文</h3></div>
+          <div class="field">
+            <label>个人简介段落（空一行自动分段）</label>
+            <textarea rows="8" oninput="currentData.aboutParagraphs=this.value.split(/\\n\\s*\\n/).map(s=>s.trim()).filter(Boolean);markDirty()">${esc((d.aboutParagraphs||[]).join('\n\n'))}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==================== 保存 / 删除 / 校验 / 一键发布 ==================== */
+    function cleanPoemPayload(raw) {
+      const out = JSON.parse(JSON.stringify(raw));
+      if (!out.subtitle) delete out.subtitle;
+      if (!out.translator) delete out.translator;
+      if (!out.period) delete out.period;
+      if (!out.source) delete out.source;
+      if (!out.relatedNote) delete out.relatedNote;
+      if (!out.isProse) delete out.isProse;
+      if (!out.introBlocks || out.introBlocks.length === 0) delete out.introBlocks;
+      if (!out.globalQuestions || out.globalQuestions.length === 0) delete out.globalQuestions;
+      if (!out.stanzaHeadings || out.stanzaHeadings.every(x => !x)) delete out.stanzaHeadings;
+      return out;
+    }
+
+    async function saveCurrent() {
+      if (!currentData) return;
+      if (currentSection === 'site') {
+        const r = await api('/api/site', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: currentData })
+        });
+        if (!r.ok) return toast(r.error || '保存失败', 'err');
+        clearDirty(); refreshGitStatus(); toast('首页与关于页已保存 ✓', 'ok');
+        return;
+      }
+      const payload = currentSection === 'poems' ? cleanPoemPayload(currentData) : currentData;
+      const r = await api('/api/save', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: currentSection, filename: currentFilename, data: payload })
+      });
+      if (!r.ok) return toast(r.error || '保存失败', 'err');
+      currentFilename = r.filename;
+      clearDirty();
+      await loadList(currentFilename);
+      await refreshGitStatus();
+      toast('已保存到本地 ✓', 'ok');
+    }
+
+    async function deleteCurrent() {
+      if (!currentFilename || !confirm(`确定删除 ${currentFilename} 吗？删除后可在推送前用 Git 撤销。`)) return;
+      const r = await api('/api/delete', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: currentSection, filename: currentFilename })
+      });
+      if (!r.ok) return toast(r.error || '删除失败', 'err');
+      clearDirty(); currentFilename = null; currentData = null;
+      await loadList();
+      await refreshGitStatus();
+      toast('已删除', 'ok');
+    }
+
+    function openModal(title, showCommit, showLog, logText = '') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-commit-wrap').style.display = showCommit ? 'flex' : 'none';
+      document.getElementById('modal-confirm-btn').style.display = showCommit ? 'inline-block' : 'none';
+      const pre = document.getElementById('modal-log');
+      pre.style.display = showLog ? 'block' : 'none';
+      pre.textContent = logText;
+      document.getElementById('modal-mask').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modal-mask').classList.remove('open'); }
+
+    async function runBuild() {
+      if (isDirty) await saveCurrent();
+      openModal('正在运行本地构建校验（npm run build）…', false, true, '构建中，请稍候…');
+      const r = await api('/api/build', { method: 'POST' });
+      document.getElementById('modal-title').textContent = r.ok ? '✓ 构建校验通过（全站零报错）' : '✗ 构建报错，请检查下方提示';
+      document.getElementById('modal-log').textContent = r.output || '(无输出)';
+    }
+
+    function openPublishModal() {
+      document.getElementById('commit-msg').value = '';
+      openModal('一键校验并发布到 GitHub', true, false, '');
+    }
+
+    async function confirmPublish() {
+      if (isDirty) await saveCurrent();
+      const msg = document.getElementById('commit-msg').value.trim();
+      document.getElementById('modal-confirm-btn').style.display = 'none';
+      const pre = document.getElementById('modal-log');
+      pre.style.display = 'block';
+      pre.textContent = '1/3 正在运行 npm run build 校验全站…\n2/3 正在提交改动并推送到 GitHub…';
+      const r = await api('/api/publish', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      document.getElementById('modal-title').textContent = r.ok
+        ? '✓ 已推送至 GitHub（约 1–2 分钟后线上自动更新）'
+        : `✗ 发布中断（阶段：${r.stage || '未知'}）`;
+      pre.textContent = r.output || '(无输出)';
+      await refreshGitStatus();
+    }
+
+    // 快捷键 Cmd/Ctrl + S 保存
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveCurrent();
+      }
+    });
+
+    // 初始化
+    refreshGitStatus();
+    loadList();
+  </script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+# Pages CMS 云端可视化编辑配置（https://app.pagescms.org）
+# 说明：直接用 GitHub 账号登录 Pages CMS 并选择 tideyzhang/site 仓库即可在任意浏览器在线编辑。
+# 注：「每日一首」中涉及逐句原位注释/思考问题等深度排版，推荐使用本地可视化后台（启动编辑后台.command）。
+
+settings:
+  content:
+    merge: true
+
+media:
+  input: public/media
+  output: /media
+
+content:
+  - name: posts
+    label: 历史文章
+    type: collection
+    path: src/content/posts
+    format: yaml-frontmatter
+    filename: "{year}-{month}-{day}-{primary}.md"
+    view:
+      fields: [title, date, draft]
+      primary: title
+      sort: [date]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 日期（YYYY-MM-DD）
+        type: string
+        required: true
+      - name: summary
+        label: 摘要
+        type: text
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: draft
+        label: 草稿（勾选后不公开）
+        type: boolean
+        default: false
+      - name: body
+        label: 正文
+        type: rich-text
+
+  - name: media
+    label: 观看记录
+    type: collection
+    path: src/content/media
+    format: json
+    filename: "{year}-{month}-{primary}.json"
+    view:
+      fields: [title, category, date, rating]
+      primary: title
+      sort: [date]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 作品名称
+        type: string
+        required: true
+      - name: category
+        label: 分类
+        type: select
+        required: true
+        options:
+          values: [电影, 纪录片, 书, 课程, 剧集]
+      - name: date
+        label: 记录日期（YYYY-MM-DD）
+        type: string
+        required: true
+      - name: creator
+        label: 导演 / 作者 / 主讲
+        type: string
+      - name: rating
+        label: 评分（1-5）
+        type: number
+        default: 5
+        options:
+          min: 1
+          max: 5
+      - name: comment
+        label: 一句话笔记 / 短评
+        type: text
+        required: true
+
+  - name: projects
+    label: 项目作品
+    type: collection
+    path: src/content/projects
+    format: json
+    filename: "{primary}.json"
+    view:
+      fields: [title, status, order]
+      primary: title
+      sort: [order]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: title
+        label: 项目名称
+        type: string
+        required: true
+      - name: status
+        label: 状态
+        type: string
+        default: 持续维护
+      - name: order
+        label: 排序（越小越靠前）
+        type: number
+        default: 10
+      - name: summary
+        label: 项目简介
+        type: text
+        required: true
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: link
+        label: 链接（站内路径如 /poems/ 或外部网址）
+        type: string
+
+  - name: poems
+    label: 每日一首（基础信息）
+    description: 修改期号、标题、作者、分类、简介与全篇问题；由于已启用 merge，原逐句注释与双语对照会自动保留。逐句增删注释建议用本地后台。
+    type: collection
+    path: src/content/poems
+    format: json
+    view:
+      fields: [issue, title, author, category, date]
+      primary: title
+      sort: [issue]
+      default:
+        sort: issue
+        order: desc
+    fields:
+      - name: issue
+        label: 期号（如 028）
+        type: string
+        required: true
+      - name: date
+        label: 日期（YYYY-MM-DD）
+        type: string
+        required: true
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: subtitle
+        label: 副标题
+        type: string
+      - name: author
+        label: 作者
+        type: string
+        required: true
+      - name: translator
+        label: 译者
+        type: string
+      - name: period
+        label: 年代 / 国籍
+        type: string
+      - name: source
+        label: 出处
+        type: string
+      - name: category
+        label: 分类
+        type: select
+        default: 中国现当代诗
+        options:
+          values: [古诗词, 中国现当代诗, 外国译诗, 先秦古文, 经典共读]
+      - name: isProse
+        label: 散文/小说段落排版
+        type: boolean
+        default: false
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: relatedNote
+        label: 篇末补充说明
+        type: text
+      - name: globalQuestions
+        label: 全篇思考问题（显示在正文开头）
+        type: object
+        list: true
+        fields:
+          - name: label
+            label: 标签（如「全篇思考」）
+            type: string
+          - name: text
+            label: 问题内容
+            type: text
+            required: true
+
+  - name: site
+    label: 首页与关于页文案
+    type: file
+    path: src/content/site.json
+    format: json
+    fields:
+      - name: brand
+        label: 站点品牌名
+        type: string
+        required: true
+      - name: homeIntro
+        label: 首页介绍段落
+        type: text
+        required: true
+      - name: epigraphLines
+        label: 首页卷首语（按行填写）
+        type: string
+        list: true
+      - name: aboutParagraphs
+        label: 「关于」页面正文段落
+        type: text
+        list: true
