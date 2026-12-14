@@ -18,9 +18,26 @@ export async function getStaticPaths() {
 const { entry, prev, next } = Astro.props;
 const poem = entry.data;
 
-const hasNotes = poem.stanzas.some((st) => st.some((ln) => ln.note || (ln.noteTerms && ln.noteTerms.length > 0)));
-const hasQuestions = Boolean(poem.globalQuestions && poem.globalQuestions.length > 0)
-  || poem.stanzas.some((st) => st.some((ln) => ln.question || (ln.questionTerms && ln.questionTerms.length > 0)));
+const normalizedStanzas = poem.stanzas.map((st, idx) =>
+  Array.isArray(st)
+    ? { heading: poem.stanzaHeadings?.[idx] || '', lines: st }
+    : { heading: st.heading || poem.stanzaHeadings?.[idx] || '', lines: st.lines },
+);
+
+const validIntroBlocks = (poem.introBlocks ?? []).filter(
+  (blk) => Boolean(blk.heading?.trim()) || blk.paragraphs.length > 0,
+);
+const validGlobalQuestions = (poem.globalQuestions ?? []).filter(
+  (gq) => Boolean(gq.text?.trim()),
+);
+
+const hasNotes = normalizedStanzas.some((st) =>
+  st.lines.some((ln) => Boolean(ln.note?.text?.trim()) || ln.noteTerms.length > 0),
+);
+const hasQuestions = validGlobalQuestions.length > 0
+  || normalizedStanzas.some((st) =>
+    st.lines.some((ln) => Boolean(ln.question?.text?.trim()) || ln.questionTerms.length > 0),
+  );
 
 function escapeHtml(str: string): string {
   return str
@@ -94,11 +111,11 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
   </div>
 
   <!-- 可选导读背景块（如长篇经典共读的作者简介与故事背景，纯净全文态也直接呈现） -->
-  {poem.introBlocks && poem.introBlocks.length > 0 && (
+  {validIntroBlocks.length > 0 && (
     <section class="intro-blocks">
-      {poem.introBlocks.map((blk) => (
+      {validIntroBlocks.map((blk) => (
         <div class="intro-block">
-          <h2>{blk.heading}</h2>
+          {blk.heading?.trim() && <h2>{blk.heading}</h2>}
           {blk.paragraphs.map((para) => <p>{para}</p>)}
         </div>
       ))}
@@ -106,11 +123,11 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
   )}
 
   <!-- 针对全诗的思考问题：开启「思考问题」时出现在正文开头 -->
-  {poem.globalQuestions && poem.globalQuestions.length > 0 && (
+  {validGlobalQuestions.length > 0 && (
     <aside class="q-inline q-global">
-      {poem.globalQuestions.map((gq) => (
+      {validGlobalQuestions.map((gq) => (
         <div class="q-item">
-          <strong>{gq.label ?? '全篇思考'}</strong>
+          <strong>{gq.label?.trim() || '全篇思考'}</strong>
           <span>{gq.text}</span>
         </div>
       ))}
@@ -118,23 +135,23 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
   )}
 
   <article class={`poem-body ${poem.isProse ? 'is-prose' : ''}`}>
-    {poem.stanzas.map((stanza, sIdx) => (
+    {normalizedStanzas.map((stanza) => (
       <div class="stanza">
-        {poem.stanzaHeadings && poem.stanzaHeadings[sIdx] && (
-          <h3 class="stanza-heading">{poem.stanzaHeadings[sIdx]}</h3>
+        {stanza.heading?.trim() && (
+          <h3 class="stanza-heading">{stanza.heading}</h3>
         )}
-        {stanza.map((line) => (
+        {stanza.lines.map((line) => (
           <div class="line-unit">
             <div class="pline" set:html={renderAnnotatedLine(line.text, line.noteTerms, line.questionTerms)} />
-            {line.note && (
+            {line.note?.text?.trim() && (
               <div class="note-inline">
-                <strong>{line.note.label ?? '原位注'}</strong>
+                <strong>{line.note.label?.trim() || '原位注'}</strong>
                 <span>{line.note.text}</span>
               </div>
             )}
-            {line.question && (
+            {line.question?.text?.trim() && (
               <div class="q-inline">
-                <strong>{line.question.label ?? '思考'}</strong>
+                <strong>{line.question.label?.trim() || '思考'}</strong>
                 <span>{line.question.text}</span>
               </div>
             )}

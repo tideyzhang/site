@@ -1,6 +1,5 @@
 # Pages CMS 云端可视化编辑配置（https://app.pagescms.org）
-# 说明：直接用 GitHub 账号登录 Pages CMS 并选择 tideyzhang/site 仓库即可在任意浏览器在线编辑。
-# 注：「每日一首」中涉及逐句原位注释/思考问题等深度排版，推荐使用本地可视化后台（启动编辑后台.command）。
+# 说明：直接用 GitHub 账号登录 Pages CMS 并选择 tideyzhang/site 仓库，即可在任意浏览器在线完整编辑全站内容。
 
 settings:
   content:
@@ -11,6 +10,148 @@ media:
   output: /media
 
 content:
+  - name: poems
+    label: 每日一首
+    description: 支持完整编辑期号、标题、开头导读背景、全篇思考、正文分节及逐句原位注释/思考问题；已启用 merge，双语对照等扩展字段会自动保留。
+    type: collection
+    path: src/content/poems
+    format: json
+    filename: "{fields.issue}-{primary}.json"
+    view:
+      fields: [issue, title, author, category, date]
+      primary: title
+      sort: [issue]
+      default:
+        sort: issue
+        order: desc
+    fields:
+      - name: issue
+        label: 期号（如 028）
+        type: string
+        required: true
+      - name: date
+        label: 日期（YYYY-MM-DD）
+        type: string
+        required: true
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: subtitle
+        label: 副标题（可选）
+        type: string
+      - name: author
+        label: 作者
+        type: string
+        required: true
+      - name: translator
+        label: 译者（可选）
+        type: string
+      - name: period
+        label: 年代 / 国籍（可选）
+        type: string
+      - name: source
+        label: 出处（可选）
+        type: string
+      - name: category
+        label: 分类
+        type: select
+        default: 中国现当代诗
+        options:
+          values: [古诗词, 中国现当代诗, 外国译诗, 先秦古文, 经典共读]
+      - name: isProse
+        label: 散文 / 长文段落排版（自动首行缩进）
+        type: boolean
+        default: false
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: introBlocks
+        label: 开头导读背景（可选，纯净全文态也显示）
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{index}. {fields.heading}"
+        fields:
+          - name: heading
+            label: 导读小标题
+            type: string
+          - name: paragraphs
+            label: 导读段落
+            type: text
+            list: true
+      - name: globalQuestions
+        label: 全篇思考问题（开启「思考问题」时出现在正文开头）
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{index}. {fields.text}"
+        fields:
+          - name: label
+            label: 标签（如 全篇思考）
+            type: string
+            default: 全篇思考
+          - name: text
+            label: 问题内容
+            type: text
+      - name: stanzas
+        label: 正文分节（展开每一行即可修改诗句、原位注释与思考问题）
+        type: object
+        list:
+          collapsible:
+            collapsed: false
+            summary: "第 {index} 节 · {fields.heading}"
+        fields:
+          - name: heading
+            label: 本节场景小标题（普通诗歌可留空）
+            type: string
+          - name: lines
+            label: 诗句 / 段落列表
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{index}. {fields.text}"
+            fields:
+              - name: text
+                label: 诗句 / 段落正文
+                type: text
+                required: true
+              - name: noteTerms
+                label: 注释高亮词（正文中画绛红虚线，可选）
+                type: string
+                list: true
+              - name: note
+                label: 原位注释（留空则不显示）
+                type: object
+                fields:
+                  - name: label
+                    label: 注释标签（如 原位注 / 字词注）
+                    type: string
+                  - name: text
+                    label: 注释内容
+                    type: text
+              - name: questionTerms
+                label: 思考高亮词（正文中画石青虚线，可选）
+                type: string
+                list: true
+              - name: question
+                label: 原位思考问题（留空则不显示）
+                type: object
+                fields:
+                  - name: label
+                    label: 问题标签（如 思考）
+                    type: string
+                  - name: text
+                    label: 问题内容
+                    type: text
+      - name: relatedNote
+        label: 篇末补充说明（可选）
+        type: text
+
   - name: posts
     label: 历史文章
     type: collection
@@ -128,78 +269,6 @@ content:
       - name: link
         label: 链接（站内路径如 /poems/ 或外部网址）
         type: string
-
-  - name: poems
-    label: 每日一首（基础信息）
-    description: 修改期号、标题、作者、分类、简介与全篇问题；由于已启用 merge，原逐句注释与双语对照会自动保留。逐句增删注释建议用本地后台。
-    type: collection
-    path: src/content/poems
-    format: json
-    view:
-      fields: [issue, title, author, category, date]
-      primary: title
-      sort: [issue]
-      default:
-        sort: issue
-        order: desc
-    fields:
-      - name: issue
-        label: 期号（如 028）
-        type: string
-        required: true
-      - name: date
-        label: 日期（YYYY-MM-DD）
-        type: string
-        required: true
-      - name: title
-        label: 标题
-        type: string
-        required: true
-      - name: subtitle
-        label: 副标题
-        type: string
-      - name: author
-        label: 作者
-        type: string
-        required: true
-      - name: translator
-        label: 译者
-        type: string
-      - name: period
-        label: 年代 / 国籍
-        type: string
-      - name: source
-        label: 出处
-        type: string
-      - name: category
-        label: 分类
-        type: select
-        default: 中国现当代诗
-        options:
-          values: [古诗词, 中国现当代诗, 外国译诗, 先秦古文, 经典共读]
-      - name: isProse
-        label: 散文/小说段落排版
-        type: boolean
-        default: false
-      - name: tags
-        label: 标签
-        type: string
-        list: true
-      - name: relatedNote
-        label: 篇末补充说明
-        type: text
-      - name: globalQuestions
-        label: 全篇思考问题（显示在正文开头）
-        type: object
-        list: true
-        fields:
-          - name: label
-            label: 标签（如「全篇思考」）
-            type: string
-          - name: text
-            label: 问题内容
-            type: text
-            required: true
 
   - name: site
     label: 首页与关于页文案

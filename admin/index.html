@@ -537,9 +537,29 @@
       const r = await api(`/api/item?type=${currentSection}&filename=${encodeURIComponent(filename)}`);
       if (!r.ok) return toast(r.error || '读取失败', 'err');
       currentFilename = r.filename;
-      currentData = r.data;
+      currentData = currentSection === 'poems' ? normalizePoemData(r.data) : r.data;
       renderList();
       renderEditor();
+    }
+
+    function normalizePoemData(raw) {
+      const d = JSON.parse(JSON.stringify(raw || {}));
+      const oldHeadings = Array.isArray(d.stanzaHeadings) ? d.stanzaHeadings : [];
+      d.stanzas = (Array.isArray(d.stanzas) && d.stanzas.length ? d.stanzas : [{ lines: [{ text: '' }] }]).map((st, idx) => {
+        const heading = Array.isArray(st) ? (oldHeadings[idx] || '') : (st.heading || oldHeadings[idx] || '');
+        const rawLines = Array.isArray(st) ? st : (Array.isArray(st.lines) ? st.lines : []);
+        const lines = (rawLines.length ? rawLines : [{ text: '' }]).map(ln => {
+          const item = { ...ln, text: ln.text || '' };
+          if (item.note && !(item.note.text && String(item.note.text).trim())) delete item.note;
+          if (item.question && !(item.question.text && String(item.question.text).trim())) delete item.question;
+          return item;
+        });
+        return { heading, lines };
+      });
+      delete d.stanzaHeadings;
+      d.introBlocks = Array.isArray(d.introBlocks) ? d.introBlocks : [];
+      d.globalQuestions = Array.isArray(d.globalQuestions) ? d.globalQuestions : [];
+      return d;
     }
 
     function createNew() {
@@ -553,8 +573,8 @@
         currentData = {
           issue: nextNum, date: today, title: '', subtitle: '', author: '', translator: '',
           period: '', source: '', category: '中国现当代诗', isProse: false, tags: [],
-          introBlocks: [], stanzaHeadings: [''], globalQuestions: [],
-          stanzas: [[{ text: '' }]], relatedNote: ''
+          introBlocks: [], globalQuestions: [],
+          stanzas: [{ heading: '', lines: [{ text: '' }] }], relatedNote: ''
         };
       } else if (currentSection === 'posts') {
         currentFilename = `${today}-new-post.md`;
@@ -594,10 +614,9 @@
     /* ==================== 1. 每日一首可视化编辑器 ==================== */
     function renderPoemEditor() {
       const d = currentData;
-      d.stanzas = d.stanzas || [[{ text: '' }]];
+      d.stanzas = d.stanzas || [{ heading: '', lines: [{ text: '' }] }];
       d.introBlocks = d.introBlocks || [];
       d.globalQuestions = d.globalQuestions || [];
-      d.stanzaHeadings = d.stanzaHeadings || [];
 
       const wrap = document.getElementById('editor-wrap');
       wrap.innerHTML = `
@@ -676,15 +695,15 @@
             <div class="stanza-box">
               <div class="stanza-bar">
                 <span class="badge">第 ${sIdx + 1} 节</span>
-                <input type="text" placeholder="可选：本节场景小标题（普通诗歌留空即可）" value="${esc((d.stanzaHeadings && d.stanzaHeadings[sIdx]) || '')}" oninput="setStanzaHeading(${sIdx}, this.value)" />
+                <input type="text" placeholder="可选：本节场景小标题（普通诗歌留空即可）" value="${esc(st.heading || '')}" oninput="currentData.stanzas[${sIdx}].heading=this.value;markDirty()" />
                 <button class="btn sm" onclick="bulkPaste(${sIdx})">批量粘贴</button>
                 <button class="btn sm" onclick="addLine(${sIdx})">+ 加一行</button>
                 ${d.stanzas.length > 1 ? `<button class="btn danger sm" onclick="removeStanza(${sIdx})">删节</button>` : ''}
               </div>
-              ${st.map((ln, lIdx) => `
+              ${(st.lines || []).map((ln, lIdx) => `
                 <div class="line-card">
                   <div class="line-main">
-                    <textarea rows="${ln.text && ln.text.length > 42 ? 3 : 1}" placeholder="输入诗句或段落正文…" oninput="currentData.stanzas[${sIdx}][${lIdx}].text=this.value;markDirty()">${esc(ln.text)}</textarea>
+                    <textarea rows="${ln.text && ln.text.length > 42 ? 3 : 1}" placeholder="输入诗句或段落正文…" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].text=this.value;markDirty()">${esc(ln.text)}</textarea>
                     <div class="line-tools">
                       <button class="btn sm n-btn ${ln.note ? 'active' : ''}" onclick="toggleLineNote(${sIdx},${lIdx})">${ln.note ? '删原位注' : '+ 原位注'}</button>
                       <button class="btn sm q-btn ${ln.question ? 'active' : ''}" onclick="toggleLineQ(${sIdx},${lIdx})">${ln.question ? '删思考' : '+ 思考'}</button>
@@ -696,19 +715,19 @@
                   ${ln.note ? `
                     <div class="sub-panel note-panel">
                       <div class="sp-row">
-                        <input type="text" placeholder="标签（如 字词注）" value="${esc(ln.note.label || '原位注')}" oninput="currentData.stanzas[${sIdx}][${lIdx}].note.label=this.value;markDirty()" />
+                        <input type="text" placeholder="标签（如 字词注）" value="${esc(ln.note.label || '原位注')}" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].note.label=this.value;markDirty()" />
                         <input type="text" placeholder="正文里要画绛红虚线的词（多个用逗号隔开，可留空）" value="${esc((ln.noteTerms||[]).join('，'))}" oninput="setTerms(${sIdx},${lIdx},'noteTerms',this.value)" />
                       </div>
-                      <textarea rows="2" placeholder="输入原位注释内容…" oninput="currentData.stanzas[${sIdx}][${lIdx}].note.text=this.value;markDirty()">${esc(ln.note.text)}</textarea>
+                      <textarea rows="2" placeholder="输入原位注释内容…" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].note.text=this.value;markDirty()">${esc(ln.note.text)}</textarea>
                     </div>
                   ` : ''}
                   ${ln.question ? `
                     <div class="sub-panel q-panel">
                       <div class="sp-row">
-                        <input type="text" placeholder="标签（如 思考）" value="${esc(ln.question.label || '思考')}" oninput="currentData.stanzas[${sIdx}][${lIdx}].question.label=this.value;markDirty()" />
+                        <input type="text" placeholder="标签（如 思考）" value="${esc(ln.question.label || '思考')}" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].question.label=this.value;markDirty()" />
                         <input type="text" placeholder="正文里要画石青虚线的词（多个用逗号隔开，可留空）" value="${esc((ln.questionTerms||[]).join('，'))}" oninput="setTerms(${sIdx},${lIdx},'questionTerms',this.value)" />
                       </div>
-                      <textarea rows="2" placeholder="输入原位课堂思考问题…" oninput="currentData.stanzas[${sIdx}][${lIdx}].question.text=this.value;markDirty()">${esc(ln.question.text)}</textarea>
+                      <textarea rows="2" placeholder="输入原位课堂思考问题…" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].question.text=this.value;markDirty()">${esc(ln.question.text)}</textarea>
                     </div>
                   ` : ''}
                 </div>
@@ -728,56 +747,49 @@
 
     function addIntroBlock() { currentData.introBlocks.push({ heading: '', paragraphs: [''] }); markDirty(); renderPoemEditor(); }
     function addGlobalQ() { currentData.globalQuestions.push({ label: '全篇思考', text: '' }); markDirty(); renderPoemEditor(); }
-    function addStanza() { currentData.stanzas.push([{ text: '' }]); markDirty(); renderPoemEditor(); }
+    function addStanza() { currentData.stanzas.push({ heading: '', lines: [{ text: '' }] }); markDirty(); renderPoemEditor(); }
     function removeStanza(s) {
       if (!confirm('确定删除这一整节吗？')) return;
       currentData.stanzas.splice(s, 1);
-      if (currentData.stanzaHeadings) currentData.stanzaHeadings.splice(s, 1);
       markDirty(); renderPoemEditor();
     }
-    function setStanzaHeading(s, val) {
-      if (!currentData.stanzaHeadings) currentData.stanzaHeadings = [];
-      while (currentData.stanzaHeadings.length <= s) currentData.stanzaHeadings.push('');
-      currentData.stanzaHeadings[s] = val;
-      markDirty();
-    }
-    function addLine(s) { currentData.stanzas[s].push({ text: '' }); markDirty(); renderPoemEditor(); }
+    function addLine(s) { currentData.stanzas[s].lines.push({ text: '' }); markDirty(); renderPoemEditor(); }
     function removeLine(s, l) {
-      currentData.stanzas[s].splice(l, 1);
-      if (currentData.stanzas[s].length === 0) currentData.stanzas[s].push({ text: '' });
+      currentData.stanzas[s].lines.splice(l, 1);
+      if (currentData.stanzas[s].lines.length === 0) currentData.stanzas[s].lines.push({ text: '' });
       markDirty(); renderPoemEditor();
     }
     function moveLine(s, l, delta) {
-      const arr = currentData.stanzas[s];
+      const arr = currentData.stanzas[s].lines;
       const t = l + delta;
       if (t < 0 || t >= arr.length) return;
       [arr[l], arr[t]] = [arr[t], arr[l]];
       markDirty(); renderPoemEditor();
     }
     function toggleLineNote(s, l) {
-      const ln = currentData.stanzas[s][l];
+      const ln = currentData.stanzas[s].lines[l];
       if (ln.note) { delete ln.note; delete ln.noteTerms; }
       else { ln.note = { label: '原位注', text: '' }; }
       markDirty(); renderPoemEditor();
     }
     function toggleLineQ(s, l) {
-      const ln = currentData.stanzas[s][l];
+      const ln = currentData.stanzas[s].lines[l];
       if (ln.question) { delete ln.question; delete ln.questionTerms; }
       else { ln.question = { label: '思考', text: '' }; }
       markDirty(); renderPoemEditor();
     }
     function setTerms(s, l, key, val) {
       const terms = val.split(/[,，]/).map(x => x.trim()).filter(Boolean);
-      if (terms.length) currentData.stanzas[s][l][key] = terms;
-      else delete currentData.stanzas[s][l][key];
+      if (terms.length) currentData.stanzas[s].lines[l][key] = terms;
+      else delete currentData.stanzas[s].lines[l][key];
       markDirty();
     }
     function bulkPaste(s) {
       const txt = prompt('粘贴整段诗句或文字（每行将自动拆成一条，追加到本节）：');
       if (!txt) return;
       const lines = txt.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      if (currentData.stanzas[s].length === 1 && !currentData.stanzas[s][0].text) currentData.stanzas[s] = [];
-      for (const ln of lines) currentData.stanzas[s].push({ text: ln });
+      if (currentData.stanzas[s].lines.length === 1 && !currentData.stanzas[s].lines[0].text) currentData.stanzas[s].lines = [];
+      for (const ln of lines) currentData.stanzas[s].lines.push({ text: ln });
       markDirty(); renderPoemEditor();
     }
 
@@ -906,7 +918,22 @@
       if (!out.isProse) delete out.isProse;
       if (!out.introBlocks || out.introBlocks.length === 0) delete out.introBlocks;
       if (!out.globalQuestions || out.globalQuestions.length === 0) delete out.globalQuestions;
-      if (!out.stanzaHeadings || out.stanzaHeadings.every(x => !x)) delete out.stanzaHeadings;
+      delete out.stanzaHeadings;
+      if (Array.isArray(out.stanzas)) {
+        out.stanzas = out.stanzas.map(st => {
+          const obj = {};
+          if (st.heading && String(st.heading).trim()) obj.heading = String(st.heading).trim();
+          obj.lines = (st.lines || []).map(ln => {
+            const item = { text: ln.text || '' };
+            if (Array.isArray(ln.noteTerms) && ln.noteTerms.length) item.noteTerms = ln.noteTerms;
+            if (ln.note && ln.note.text && String(ln.note.text).trim()) item.note = ln.note;
+            if (Array.isArray(ln.questionTerms) && ln.questionTerms.length) item.questionTerms = ln.questionTerms;
+            if (ln.question && ln.question.text && String(ln.question.text).trim()) item.question = ln.question;
+            return item;
+          });
+          return obj;
+        });
+      }
       return out;
     }
 
