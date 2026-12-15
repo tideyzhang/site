@@ -18,6 +18,7 @@ const noteOrQuestionSchema = z
 
 const poemLineSchema = z.object({
   text: z.string(),
+  highlights: optStrArr,
   noteTerms: optStrArr,
   questionTerms: optStrArr,
   note: noteOrQuestionSchema,

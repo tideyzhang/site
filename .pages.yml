@@ -120,6 +120,10 @@ content:
                 label: 诗句 / 段落正文
                 type: text
                 required: true
+              - name: highlights
+                label: 重点高亮句段（开启「重点高亮」时呈记号笔暖黄色，可添加多段）
+                type: text
+                list: true
               - name: noteTerms
                 label: 注释高亮词（正文中画绛红虚线，可选）
                 type: string

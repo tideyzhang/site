@@ -286,8 +286,13 @@
     border-radius: 6px;
     font-size: 12.5px;
   }
+  .sub-panel.hl-panel { background: rgba(255, 229, 0, 0.14); border-left: 3px solid #D9B000; }
   .sub-panel.note-panel { background: var(--accent-bg); border-left: 3px solid var(--accent); }
   .sub-panel.q-panel { background: var(--q-bg); border-left: 3px solid var(--q); }
+  .btn.hl-btn { color: #8A6B00; border-color: rgba(217, 176, 0, 0.5); }
+  .btn.hl-btn.active { background: #E8C51C; color: #1C1909; border-color: #D9B000; font-weight: 600; }
+  .hl-chip { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
+  .hl-chip textarea { flex: 1; background: rgba(255, 253, 232, 0.9); }
   .sub-panel .sp-row { display: grid; grid-template-columns: 120px 1fr; gap: 8px; margin-bottom: 6px; }
   .sub-panel input, .sub-panel textarea {
     border: 1px solid rgba(0,0,0,0.12);
@@ -703,8 +708,9 @@
               ${(st.lines || []).map((ln, lIdx) => `
                 <div class="line-card">
                   <div class="line-main">
-                    <textarea rows="${ln.text && ln.text.length > 42 ? 3 : 1}" placeholder="输入诗句或段落正文…" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].text=this.value;markDirty()">${esc(ln.text)}</textarea>
+                    <textarea id="line-ta-${sIdx}-${lIdx}" rows="${ln.text && ln.text.length > 42 ? 3 : 1}" placeholder="输入诗句或段落正文…" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].text=this.value;markDirty()">${esc(ln.text)}</textarea>
                     <div class="line-tools">
+                      <button class="btn sm hl-btn ${ln.highlights && ln.highlights.length ? 'active' : ''}" title="选中左侧正文文字再点此按钮可直接划重点；未选中则标整行" onclick="addLineHighlight(${sIdx},${lIdx})">${ln.highlights && ln.highlights.length ? `重点 (${ln.highlights.length})` : '+ 重点'}</button>
                       <button class="btn sm n-btn ${ln.note ? 'active' : ''}" onclick="toggleLineNote(${sIdx},${lIdx})">${ln.note ? '删原位注' : '+ 原位注'}</button>
                       <button class="btn sm q-btn ${ln.question ? 'active' : ''}" onclick="toggleLineQ(${sIdx},${lIdx})">${ln.question ? '删思考' : '+ 思考'}</button>
                       <button class="btn sm" title="上移" onclick="moveLine(${sIdx},${lIdx},-1)">↑</button>
@@ -712,6 +718,20 @@
                       <button class="btn sm danger" title="删除该行" onclick="removeLine(${sIdx},${lIdx})">×</button>
                     </div>
                   </div>
+                  ${ln.highlights && ln.highlights.length ? `
+                    <div class="sub-panel hl-panel">
+                      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:600;color:#7A5E00;">
+                        <span>重点高亮句段（开启「重点高亮」时呈记号笔暖黄色；可在上方正文选字后点「重点」继续追加）</span>
+                        <button class="btn sm danger" onclick="clearLineHighlights(${sIdx},${lIdx})">清空重点</button>
+                      </div>
+                      ${ln.highlights.map((hl, hIdx) => `
+                        <div class="hl-chip">
+                          <textarea rows="${hl.length > 42 ? 2 : 1}" oninput="currentData.stanzas[${sIdx}].lines[${lIdx}].highlights[${hIdx}]=this.value;markDirty()">${esc(hl)}</textarea>
+                          <button class="btn sm danger" title="移除此条高亮" onclick="removeLineHighlight(${sIdx},${lIdx},${hIdx})">×</button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
                   ${ln.note ? `
                     <div class="sub-panel note-panel">
                       <div class="sp-row">
@@ -764,6 +784,35 @@
       const t = l + delta;
       if (t < 0 || t >= arr.length) return;
       [arr[l], arr[t]] = [arr[t], arr[l]];
+      markDirty(); renderPoemEditor();
+    }
+    function addLineHighlight(s, l) {
+      const ln = currentData.stanzas[s].lines[l];
+      const ta = document.getElementById(`line-ta-${s}-${l}`);
+      let picked = '';
+      if (ta && ta.selectionStart !== ta.selectionEnd) {
+        picked = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+      }
+      if (!picked) picked = (ln.text || '').trim();
+      if (!picked) return toast('请先输入正文再划重点', 'err');
+      if (!Array.isArray(ln.highlights)) ln.highlights = [];
+      if (!ln.highlights.includes(picked)) {
+        ln.highlights.push(picked);
+        markDirty(); renderPoemEditor();
+        toast('已添加到重点高亮 ✓', 'ok');
+      } else {
+        toast('该段文字已在重点高亮中');
+      }
+    }
+    function removeLineHighlight(s, l, hIdx) {
+      const ln = currentData.stanzas[s].lines[l];
+      if (!Array.isArray(ln.highlights)) return;
+      ln.highlights.splice(hIdx, 1);
+      if (ln.highlights.length === 0) delete ln.highlights;
+      markDirty(); renderPoemEditor();
+    }
+    function clearLineHighlights(s, l) {
+      delete currentData.stanzas[s].lines[l].highlights;
       markDirty(); renderPoemEditor();
     }
     function toggleLineNote(s, l) {
@@ -925,6 +974,8 @@
           if (st.heading && String(st.heading).trim()) obj.heading = String(st.heading).trim();
           obj.lines = (st.lines || []).map(ln => {
             const item = { text: ln.text || '' };
+            const hls = Array.isArray(ln.highlights) ? ln.highlights.map(x => String(x || '').trim()).filter(Boolean) : [];
+            if (hls.length) item.highlights = hls;
             if (Array.isArray(ln.noteTerms) && ln.noteTerms.length) item.noteTerms = ln.noteTerms;
             if (ln.note && ln.note.text && String(ln.note.text).trim()) item.note = ln.note;
             if (Array.isArray(ln.questionTerms) && ln.questionTerms.length) item.questionTerms = ln.questionTerms;

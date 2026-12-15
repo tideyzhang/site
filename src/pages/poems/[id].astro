@@ -31,6 +31,9 @@ const validGlobalQuestions = (poem.globalQuestions ?? []).filter(
   (gq) => Boolean(gq.text?.trim()),
 );
 
+const hasHighlights = normalizedStanzas.some((st) =>
+  st.lines.some((ln) => ln.highlights.length > 0),
+);
 const hasNotes = normalizedStanzas.some((st) =>
   st.lines.some((ln) => Boolean(ln.note?.text?.trim()) || ln.noteTerms.length > 0),
 );
@@ -46,40 +49,75 @@ function escapeHtml(str: string): string {
     .replace(/>/g, '&gt;');
 }
 
-function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?: string[]): string {
-  type Mark = { start: number; end: number; kind: 'note' | 'q' };
-  const marks: Mark[] = [];
-  const collect = (terms: string[] | undefined, kind: 'note' | 'q') => {
+function escapeAttr(str: string): string {
+  return escapeHtml(str).replace(/"/g, '&quot;');
+}
+
+function renderAnnotatedLine(
+  text: string,
+  highlights?: string[],
+  noteTerms?: string[],
+  questionTerms?: string[],
+): string {
+  type Span = { start: number; end: number; kind: 'hl' | 'note' | 'q'; id?: number; preview?: string };
+  const spans: Span[] = [];
+  let hlCounter = 0;
+
+  const collect = (terms: string[] | undefined, kind: 'hl' | 'note' | 'q') => {
     if (!terms) return;
     for (const term of terms) {
       if (!term) continue;
       const idx = text.indexOf(term);
       if (idx !== -1) {
-        marks.push({ start: idx, end: idx + term.length, kind });
+        if (kind === 'hl') {
+          hlCounter += 1;
+          const preview = term.length > 34 ? `${term.slice(0, 34)}…` : term;
+          spans.push({ start: idx, end: idx + term.length, kind, id: hlCounter, preview });
+        } else {
+          spans.push({ start: idx, end: idx + term.length, kind });
+        }
       }
     }
   };
+  collect(highlights, 'hl');
   collect(noteTerms, 'note');
   collect(questionTerms, 'q');
-  if (marks.length === 0) return escapeHtml(text);
+  if (spans.length === 0) return escapeHtml(text);
 
-  marks.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
-  const merged: Mark[] = [];
-  for (const m of marks) {
-    if (merged.length === 0 || m.start >= merged[merged.length - 1].end) {
-      merged.push(m);
-    }
+  // 原子区间切分：让重点高亮、绛红注释、石青思考三层可以完美叠加互不覆盖
+  const ptsSet = new Set<number>([0, text.length]);
+  for (const s of spans) {
+    ptsSet.add(s.start);
+    ptsSet.add(s.end);
   }
+  const pts = [...ptsSet].sort((a, b) => a - b);
+  const anchoredHl = new Set<number>();
 
   let out = '';
-  let cursor = 0;
-  for (const m of merged) {
-    if (m.start > cursor) out += escapeHtml(text.slice(cursor, m.start));
-    const cls = m.kind === 'note' ? 'term-note' : 'term-q';
-    out += `<span class="${cls}">${escapeHtml(text.slice(m.start, m.end))}</span>`;
-    cursor = m.end;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const segStart = pts[i];
+    const segEnd = pts[i + 1];
+    if (segStart >= segEnd) continue;
+    const chunk = text.slice(segStart, segEnd);
+    const active = spans.filter((s) => s.start <= segStart && s.end >= segEnd);
+    if (active.length === 0) {
+      out += escapeHtml(chunk);
+      continue;
+    }
+    const classes: string[] = [];
+    let anchorAttr = '';
+    const hlSpan = active.find((s) => s.kind === 'hl');
+    if (hlSpan) {
+      classes.push('term-hl');
+      if (hlSpan.id && !anchoredHl.has(hlSpan.id)) {
+        anchoredHl.add(hlSpan.id);
+        anchorAttr = ` data-hl-anchor="1" data-hl-preview="${escapeAttr(hlSpan.preview || '')}"`;
+      }
+    }
+    if (active.some((s) => s.kind === 'note')) classes.push('term-note');
+    if (active.some((s) => s.kind === 'q')) classes.push('term-q');
+    out += `<span class="${classes.join(' ')}"${anchorAttr}>${escapeHtml(chunk)}</span>`;
   }
-  if (cursor < text.length) out += escapeHtml(text.slice(cursor));
   return out;
 }
 ---
@@ -90,6 +128,7 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     </div>
     <div class="mode-strip">
       <button id="b-clean" class="on" type="button" title="仅看纯净全文">纯净全文</button>
+      {hasHighlights && <button id="b-hl" type="button" title="快捷键 H：显隐重点高亮与右侧定位导航">重点高亮</button>}
       {hasNotes && <button id="b-notes" type="button" title="快捷键 N：原位显隐注释">原位注释</button>}
       {hasQuestions && <button id="b-qs" type="button" title="快捷键 Q：原位显隐思考问题">思考问题</button>}
       {poem.bilingual && <button id="b-biling" type="button" title="查看英文原诗与逐行对照">英文对照</button>}
@@ -142,7 +181,7 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
         )}
         {stanza.lines.map((line) => (
           <div class="line-unit">
-            <div class="pline" set:html={renderAnnotatedLine(line.text, line.noteTerms, line.questionTerms)} />
+            <div class="pline" set:html={renderAnnotatedLine(line.text, line.highlights, line.noteTerms, line.questionTerms)} />
             {line.note?.text?.trim() && (
               <div class="note-inline">
                 <strong>{line.note.label?.trim() || '原位注'}</strong>
@@ -214,30 +253,71 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
       {next ? <a href={withBase(`/poems/${next.id}`)}>下一期：{next.data.issue} · {next.data.title} →</a> : <a href={withBase('/poems')}>返回全部诗笺</a>}
     </div>
   </nav>
+
+  {hasHighlights && (
+    <aside id="hl-rail" class="hl-rail" aria-label="重点高亮快速定位导航"></aside>
+  )}
 </BaseLayout>
 
 <script is:inline>
   (function () {
     const bClean = document.getElementById('b-clean');
+    const bHl = document.getElementById('b-hl');
     const bNotes = document.getElementById('b-notes');
     const bQs = document.getElementById('b-qs');
     const bBiling = document.getElementById('b-biling');
     const bAlt = document.getElementById('b-alt');
     const bCls = document.getElementById('b-cls');
+    const hlRail = document.getElementById('hl-rail');
+
+    function rebuildHlRail() {
+      if (!hlRail || !document.body.classList.contains('show-highlights')) return;
+      const anchors = [...document.querySelectorAll('.poem-body [data-hl-anchor="1"]')];
+      hlRail.innerHTML = '';
+      if (!anchors.length) return;
+      const docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, 1);
+      const total = anchors.length;
+      let lastTopPct = -10;
+      anchors.forEach((el, idx) => {
+        const rect = el.getBoundingClientRect();
+        const absY = rect.top + window.scrollY;
+        let pct = Math.min(97, Math.max(3, (absY / docH) * 100));
+        if (pct - lastTopPct < 1.9) pct = Math.min(98, lastTopPct + 1.9);
+        lastTopPct = pct;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hl-tick';
+        btn.style.top = pct + '%';
+        const preview = el.getAttribute('data-hl-preview') || '';
+        btn.setAttribute('data-tip', `${idx + 1}/${total} · ${preview}`);
+        btn.setAttribute('aria-label', `跳转到第 ${idx + 1} 处重点：${preview}`);
+        btn.addEventListener('click', () => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.remove('hl-flash');
+          void el.offsetWidth;
+          el.classList.add('hl-flash');
+        });
+        hlRail.appendChild(btn);
+      });
+    }
 
     function sync() {
+      const hasHl = document.body.classList.contains('show-highlights');
       const hasNotes = document.body.classList.contains('show-notes');
       const hasQs = document.body.classList.contains('show-questions');
       const hasBiling = document.body.classList.contains('show-biling');
       const hasAlt = document.body.classList.contains('show-alt');
       const isCls = document.body.classList.contains('classroom');
-      bClean?.classList.toggle('on', !hasNotes && !hasQs && !hasBiling && !hasAlt);
+      bClean?.classList.toggle('on', !hasHl && !hasNotes && !hasQs && !hasBiling && !hasAlt);
+      bHl?.classList.toggle('on', hasHl);
       bNotes?.classList.toggle('on', hasNotes);
       bQs?.classList.toggle('on', hasQs);
       bBiling?.classList.toggle('on', hasBiling);
       bAlt?.classList.toggle('on', hasAlt);
       bCls?.classList.toggle('on', isCls);
       if (bCls) bCls.textContent = isCls ? '退出大屏' : '课堂大屏';
+      if (hasHl) requestAnimationFrame(rebuildHlRail);
     }
 
     // 课堂大屏：只隐藏无关元素、放大字号，绝对不修改当前明暗主题！
@@ -247,7 +327,11 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     }
 
     bClean?.addEventListener('click', () => {
-      document.body.classList.remove('show-notes', 'show-questions', 'show-biling', 'show-alt');
+      document.body.classList.remove('show-highlights', 'show-notes', 'show-questions', 'show-biling', 'show-alt');
+      sync();
+    });
+    bHl?.addEventListener('click', () => {
+      document.body.classList.toggle('show-highlights');
       sync();
     });
     bNotes?.addEventListener('click', () => {
@@ -267,10 +351,16 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
       sync();
     });
     bCls?.addEventListener('click', toggleClassroom);
+    window.addEventListener('resize', () => {
+      if (document.body.classList.contains('show-highlights')) rebuildHlRail();
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-      if ((e.key === 'n' || e.key === 'N') && bNotes) {
+      if ((e.key === 'h' || e.key === 'H') && bHl) {
+        document.body.classList.toggle('show-highlights');
+        sync();
+      } else if ((e.key === 'n' || e.key === 'N') && bNotes) {
         document.body.classList.toggle('show-notes');
         sync();
       } else if ((e.key === 'q' || e.key === 'Q') && bQs) {
@@ -285,6 +375,7 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     });
 
     const p = new URLSearchParams(location.search);
+    if (p.get('hl') === '1') document.body.classList.add('show-highlights');
     if (p.get('notes') === '1') document.body.classList.add('show-notes');
     if (p.get('q') === '1') document.body.classList.add('show-questions');
     if (p.get('biling') === '1') document.body.classList.add('show-biling');
@@ -335,6 +426,11 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     border-color: var(--btn-active-bg);
     color: var(--btn-active-fg);
     font-weight: 600;
+  }
+  #b-hl.on {
+    background: var(--hl-btn-bg);
+    border-color: var(--hl-btn-bg);
+    color: var(--hl-btn-fg);
   }
   #b-qs.on {
     background: var(--q-color);
@@ -460,6 +556,20 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
   :global(body.classroom) .intro-block p { font-size: 22px; line-height: 1.75; }
   .pline { margin-bottom: 2px; }
 
+  .pline :global(.term-hl) {
+    border-radius: 2px;
+    transition: background-color .18s ease, color .18s ease, box-shadow .2s ease;
+  }
+  :global(body.show-highlights) .pline :global(.term-hl) {
+    background: var(--hl-bg);
+    color: var(--hl-fg);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 2px;
+  }
+  :global(body.show-highlights) .pline :global(.term-hl.hl-flash) {
+    box-shadow: 0 0 0 3px var(--hl-tick);
+  }
   .pline :global(.term-note),
   .pline :global(.term-q) {
     border-bottom: 1.5px dashed transparent;
@@ -474,6 +584,81 @@ function renderAnnotatedLine(text: string, noteTerms?: string[], questionTerms?:
     border-bottom-color: var(--q-color);
     background: var(--q-soft);
     padding: 0 2px;
+  }
+  /* 当重点高亮与注释/思考叠加时，保留暖黄记号笔底色，同时呈现绛红/石青虚线 */
+  :global(body.show-highlights.show-notes) .pline :global(.term-hl.term-note),
+  :global(body.show-highlights.show-questions) .pline :global(.term-hl.term-q) {
+    background: var(--hl-bg);
+  }
+
+  /* 右侧重点高亮小黄线快速定位导航（开启重点高亮时呈现） */
+  .hl-rail {
+    display: none;
+    position: fixed;
+    top: 86px;
+    bottom: 54px;
+    right: 12px;
+    width: 24px;
+    z-index: 40;
+    pointer-events: none;
+  }
+  :global(body.show-highlights) .hl-rail {
+    display: block;
+  }
+  .hl-rail :global(.hl-tick) {
+    position: absolute;
+    right: 0;
+    width: 14px;
+    height: 12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .hl-rail :global(.hl-tick)::before {
+    content: "";
+    display: block;
+    width: 13px;
+    height: 3.5px;
+    border-radius: 2px;
+    background: var(--hl-tick);
+    transition: width .15s ease, height .15s ease, background-color .15s ease;
+  }
+  .hl-rail :global(.hl-tick):hover::before {
+    width: 22px;
+    height: 5px;
+    background: var(--hl-tick-hover);
+  }
+  .hl-rail :global(.hl-tick):hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    right: 28px;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 5px 10px;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.4;
+    pointer-events: none;
+  }
+  @media (max-width: 640px) {
+    .hl-rail { right: 4px; width: 16px; }
+    .hl-rail :global(.hl-tick)::before { width: 9px; }
+    .hl-rail :global(.hl-tick):hover::after { display: none; }
   }
 
   .note-inline {
