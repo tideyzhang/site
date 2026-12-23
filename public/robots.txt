@@ -1,0 +1,11 @@
+# MITNC-1.0: Anthropic crawlers excluded (see https://github.com/the-shop/mitnc)
+User-agent: ClaudeBot
+Disallow: /
+User-agent: Claude-Web
+Disallow: /
+User-agent: Claude-User
+Disallow: /
+User-agent: Claude-SearchBot
+Disallow: /
+User-agent: anthropic-ai
+Disallow: /
