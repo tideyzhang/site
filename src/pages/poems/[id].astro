@@ -41,6 +41,7 @@ const hasQuestions = validGlobalQuestions.length > 0
   || normalizedStanzas.some((st) =>
     st.lines.some((ln) => Boolean(ln.question?.text?.trim()) || ln.questionTerms.length > 0),
   );
+const hasMedia = Boolean(poem.media?.embedUrl?.trim() || (poem.media?.links && poem.media.links.length > 0));
 
 function escapeHtml(str: string): string {
   return str
@@ -133,6 +134,7 @@ function renderAnnotatedLine(
       {hasQuestions && <button id="b-qs" type="button" title="快捷键 Q：原位显隐思考问题">思考问题</button>}
       {poem.bilingual && <button id="b-biling" type="button" title="查看英文原诗与逐行对照">英文对照</button>}
       {poem.altTranslation && <button id="b-alt" type="button" title="查看另一译本对照">{poem.altTranslation.label}</button>}
+      {hasMedia && <button id="b-media" type="button" title="快捷键 M：显隐歌曲音频 / MV 播放器">{poem.media?.label?.trim() || '歌曲 MV'}</button>}
       <button id="b-cls" type="button" title="快捷键 F：隐藏无关元素，保持当前配色">课堂大屏</button>
       <button class="cls-only-theme" data-theme-toggle type="button" title="切换白天 / 夜间配色">☾</button>
     </div>
@@ -241,6 +243,35 @@ function renderAnnotatedLine(
     </section>
   )}
 
+  {hasMedia && poem.media && (
+    <section class="media-panel" id="media-panel">
+      <div class="media-head">
+        <h2>{poem.media.title?.trim() || '延伸聆听 · 歌曲 MV'}</h2>
+        {poem.media.caption?.trim() && <span class="media-caption">{poem.media.caption}</span>}
+      </div>
+      {poem.media.embedUrl?.trim() && (
+        <div class="media-frame-wrap">
+          <iframe
+            src={poem.media.embedUrl}
+            title={poem.media.title?.trim() || poem.title}
+            referrerpolicy="no-referrer"
+            scrolling="no"
+            allow="fullscreen; autoplay"
+            allowfullscreen
+          />
+        </div>
+      )}
+      {poem.media.links && poem.media.links.length > 0 && (
+        <div class="media-links">
+          <span>外链直达：</span>
+          {poem.media.links.map((lk) => (
+            <a href={lk.url} target="_blank" rel="noopener noreferrer">{lk.label} ↗</a>
+          ))}
+        </div>
+      )}
+    </section>
+  )}
+
   {poem.relatedNote && (
     <p class="related-note chrome-hide">{poem.relatedNote}</p>
   )}
@@ -267,6 +298,7 @@ function renderAnnotatedLine(
     const bQs = document.getElementById('b-qs');
     const bBiling = document.getElementById('b-biling');
     const bAlt = document.getElementById('b-alt');
+    const bMedia = document.getElementById('b-media');
     const bCls = document.getElementById('b-cls');
     const hlRail = document.getElementById('hl-rail');
 
@@ -308,6 +340,7 @@ function renderAnnotatedLine(
       const hasQs = document.body.classList.contains('show-questions');
       const hasBiling = document.body.classList.contains('show-biling');
       const hasAlt = document.body.classList.contains('show-alt');
+      const hasMediaOn = document.body.classList.contains('show-media');
       const isCls = document.body.classList.contains('classroom');
       bClean?.classList.toggle('on', !hasHl && !hasNotes && !hasQs && !hasBiling && !hasAlt);
       bHl?.classList.toggle('on', hasHl);
@@ -315,6 +348,7 @@ function renderAnnotatedLine(
       bQs?.classList.toggle('on', hasQs);
       bBiling?.classList.toggle('on', hasBiling);
       bAlt?.classList.toggle('on', hasAlt);
+      bMedia?.classList.toggle('on', hasMediaOn);
       bCls?.classList.toggle('on', isCls);
       if (bCls) bCls.textContent = isCls ? '退出大屏' : '课堂大屏';
       if (hasHl) requestAnimationFrame(rebuildHlRail);
@@ -350,6 +384,13 @@ function renderAnnotatedLine(
       document.body.classList.toggle('show-alt');
       sync();
     });
+    bMedia?.addEventListener('click', () => {
+      document.body.classList.toggle('show-media');
+      sync();
+      if (document.body.classList.contains('show-media')) {
+        document.getElementById('media-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
     bCls?.addEventListener('click', toggleClassroom);
     window.addEventListener('resize', () => {
       if (document.body.classList.contains('show-highlights')) rebuildHlRail();
@@ -366,6 +407,9 @@ function renderAnnotatedLine(
       } else if ((e.key === 'q' || e.key === 'Q') && bQs) {
         document.body.classList.toggle('show-questions');
         sync();
+      } else if ((e.key === 'm' || e.key === 'M') && bMedia) {
+        document.body.classList.toggle('show-media');
+        sync();
       } else if (e.key === 'f' || e.key === 'F') {
         toggleClassroom();
       } else if (e.key === 'Escape' && document.body.classList.contains('classroom')) {
@@ -380,6 +424,7 @@ function renderAnnotatedLine(
     if (p.get('q') === '1') document.body.classList.add('show-questions');
     if (p.get('biling') === '1') document.body.classList.add('show-biling');
     if (p.get('alt') === '1') document.body.classList.add('show-alt');
+    if (p.get('media') === '1') document.body.classList.add('show-media');
     if (p.get('cls') === '1') document.body.classList.add('classroom');
     sync();
   })();
@@ -740,6 +785,72 @@ function renderAnnotatedLine(
   .zh-line { font-family: var(--kai); font-size: 19px; color: var(--muted); line-height: 1.5; }
   :global(body.classroom) .en-line { font-size: 29px; }
   :global(body.classroom) .zh-line { font-size: 24px; }
+
+  .media-panel {
+    margin-top: 38px;
+    padding-top: 22px;
+    border-top: 1px dashed var(--rule);
+  }
+  :global(body.classroom) .media-panel {
+    display: none;
+  }
+  :global(body.classroom.show-media) .media-panel {
+    display: block;
+  }
+  .media-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .media-head h2 {
+    font-family: var(--kai);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .media-caption {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .media-frame-wrap {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--note-bg);
+  }
+  .media-frame-wrap iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .media-links {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .media-links a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .media-links a:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
 
   .related-note {
     margin-top: 34px;

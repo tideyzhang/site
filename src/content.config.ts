@@ -89,6 +89,24 @@ const poems = defineCollection({
       })
       .nullable()
       .optional(),
+    media: z
+      .object({
+        label: optStr,
+        title: optStr,
+        caption: optStr,
+        embedUrl: optStr,
+        links: z
+          .array(
+            z.object({
+              label: z.string(),
+              url: z.string(),
+            }),
+          )
+          .nullable()
+          .optional(),
+      })
+      .nullable()
+      .optional(),
     relatedNote: optStr,
   }),
 });
