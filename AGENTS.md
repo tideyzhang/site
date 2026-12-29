@@ -22,6 +22,7 @@
 | 每日一首 | `src/content/poems/*.json` | JSON（新篇可与 `../班主任工作/每日一首/已分享诗单.md` 同步） |
 | 历史文章 | `src/content/posts/*.md` | Markdown |
 | 观看记录 | `src/content/media/*.json` | JSON（电影 / 纪录片 / 书 / 课程 / 剧集） |
+| 教学动画 | `src/content/labs/*.json` + `public/labs/<slug>/` | JSON 索引 + 独立静态交互网页动画 |
 | 项目作品 | `src/content/projects/*.json` | JSON |
 | 首页与关于 | `src/content/site.json` | JSON（供 `index.astro` 与 `about.astro` 读取） |
 

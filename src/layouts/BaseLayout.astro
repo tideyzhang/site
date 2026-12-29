@@ -5,7 +5,7 @@ import { withBase } from '../utils/url';
 interface Props {
   title?: string;
   description?: string;
-  active?: 'home' | 'poems' | 'posts' | 'media' | 'projects' | 'about';
+  active?: 'home' | 'poems' | 'posts' | 'media' | 'labs' | 'projects' | 'about';
 }
 
 const {
@@ -51,6 +51,7 @@ const pageTitle = title ? `${title} · tideyzhang` : 'tideyzhang';
           <a href={withBase('/poems')} class={active === 'poems' ? 'active' : ''}>每日一首</a>
           <a href={withBase('/posts')} class={active === 'posts' ? 'active' : ''}>文章</a>
           <a href={withBase('/media')} class={active === 'media' ? 'active' : ''}>观看记录</a>
+          <a href={withBase('/labs')} class={active === 'labs' ? 'active' : ''}>教学动画</a>
           <a href={withBase('/projects')} class={active === 'projects' ? 'active' : ''}>项目</a>
           <a href={withBase('/about')} class={active === 'about' ? 'active' : ''}>关于</a>
         </nav>

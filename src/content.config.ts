@@ -146,4 +146,19 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { poems, posts, media, projects };
+const labs = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/labs' }),
+  schema: z.object({
+    issue: z.string(),
+    date: z.string(),
+    title: z.string(),
+    module: z.string(),
+    summary: z.string(),
+    tags: optStrArr,
+    path: z.string(),
+    highlights: optStrArr,
+    order: z.number().default(10),
+  }),
+});
+
+export const collections = { poems, posts, media, projects, labs };

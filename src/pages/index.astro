@@ -7,6 +7,7 @@ import site from '../content/site.json';
 const poems = (await getCollection('poems')).sort((a, b) => b.data.issue.localeCompare(a.data.issue));
 const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort((a, b) => b.data.date.localeCompare(a.data.date));
 const media = (await getCollection('media')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const labs = (await getCollection('labs')).sort((a, b) => a.data.order - b.data.order || b.data.date.localeCompare(a.data.date));
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 <BaseLayout active="home">
@@ -69,6 +70,22 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
           <strong class="watch-title">{m.data.title}</strong>
           <span class="watch-stars">{'★'.repeat(m.data.rating)}</span>
           <span class="watch-comment">{m.data.comment}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <div class="sec-head">
+    <h2>教学动画</h2>
+    <a href={withBase('/labs')}>全部动画 ({labs.length}) →</a>
+  </div>
+  <ul class="entry-list">
+    {labs.slice(0, 5).map((item) => (
+      <li>
+        <span class="date">{item.data.date}</span>
+        <div>
+          <a class="entry-link" href={withBase(item.data.path)}>{item.data.issue} · {item.data.title}</a>
+          <span class="entry-sub">{item.data.module}</span>
         </div>
       </li>
     ))}
