@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>兴奋的产生、传导与突触传递交互动画 · tideyzhang</title>
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
-  <meta name="description" content="面向高中生物神经调节教学的交互式生理仿真网页：涵盖神经细胞内外真实钠钾氯离子浓度、双力拔河静息电位建立机制、电中性溶液膜外离子浓度调控对照实验、神经纤维双向传导与灵敏电流表偏转及突触传递与药物靶点模拟。">
+  <meta name="description" content="面向高中生物神经调节教学的交互式生理仿真网页：支持基础视图与教师深究双层切换，涵盖静息电位双力拔河建立、钠钾泵运转效率动画、电中性盐溶液膜外离子浓度对照、神经纤维双向传导与灵敏电流表偏转，以及突触传递与药物靶点模拟。">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,6 +31,10 @@
       </nav>
       <div class="topbar-actions">
         <a class="btn-back" href="../../labs/">← 教学动画</a>
+        <div class="depth-switch" id="depth-switch" role="group" aria-label="展示深度切换">
+          <button type="button" class="depth-btn active" id="btn-mode-basic" data-depth="basic" title="精简干扰项，适合一轮基础学习与初讲">基础视图</button>
+          <button type="button" class="depth-btn" id="btn-mode-deep" data-depth="deep" title="展开全部进阶细节、药物靶点与科学辨析">教师深究</button>
+        </div>
         <button type="button" class="btn-secondary" id="btn-fullscreen" title="切换全屏课堂投屏">全屏</button>
         <button type="button" class="btn-outline" id="btn-compare-drawer" aria-expanded="false" aria-controls="compare-drawer">
           传导 vs 传递速查
@@ -44,20 +48,20 @@
         <div class="view-toolbar" id="gen-toolbar">
           <div class="control-group">
             <button type="button" class="btn-primary" id="gen-btn-stim">施加适宜刺激（完整播放）</button>
-            <button type="button" class="btn-accent" id="gen-btn-build-rest">演示静息建立：0 → -70 mV</button>
+            <button type="button" class="btn-accent" id="gen-btn-build-rest">揭秘静息建立：0 → -70 mV</button>
             <button type="button" class="btn-secondary" id="gen-btn-pause">暂停</button>
             <button type="button" class="btn-secondary" id="gen-btn-slow" aria-pressed="false">慢速 0.3×</button>
           </div>
           <div class="control-group">
-            <label class="toggle-chip" for="gen-chk-cl">
-              <input type="checkbox" id="gen-chk-cl" checked>
-              <span>伴随阴离子 Cl⁻</span>
-            </label>
             <label class="toggle-chip" for="gen-chk-pump">
               <input type="checkbox" id="gen-chk-pump">
               <span>高亮钠钾泵</span>
             </label>
-            <label class="toggle-chip" for="gen-chk-advanced">
+            <label class="toggle-chip deep-only" for="gen-chk-cl" id="wrap-gen-cl">
+              <input type="checkbox" id="gen-chk-cl">
+              <span>伴随阴离子 Cl⁻</span>
+            </label>
+            <label class="toggle-chip deep-only" for="gen-chk-advanced" id="wrap-gen-adv">
               <input type="checkbox" id="gen-chk-advanced">
               <span>进阶稳态（解释 -70 vs -92 mV）</span>
             </label>
@@ -65,11 +69,11 @@
         </div>
 
         <div class="stage-strip" id="gen-stage-strip" role="group" aria-label="动作电位分阶段单步观察">
-          <button type="button" class="stage-btn active" data-stage="0">① 静息状态（双力平衡）</button>
-          <button type="button" class="stage-btn" data-stage="1">② 达阈电位（-55 mV）</button>
-          <button type="button" class="stage-btn" data-stage="2">③ 去极化与反极化（峰值）</button>
-          <button type="button" class="stage-btn" data-stage="3">④ 复极化与后超极化</button>
-          <button type="button" class="stage-btn" data-stage="4">⑤ 钠钾泵维持浓度格局</button>
+          <button type="button" class="stage-btn active" data-stage="0">① 静息平衡（外正内负）</button>
+          <button type="button" class="stage-btn" data-stage="1">② 触及阈电位（-55 mV）</button>
+          <button type="button" class="stage-btn" data-stage="2">③ 冲上峰值（Na⁺内流·去/反极化）</button>
+          <button type="button" class="stage-btn" data-stage="3">④ 回落恢复（K⁺外流·复极/超极化）</button>
+          <button type="button" class="stage-btn" data-stage="4">⑤ 钠钾泵加速复原</button>
         </div>
 
         <div class="split-grid">
@@ -77,12 +81,12 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">神经纤维细胞膜微观剖面</h2>
-                <p class="card-caption" id="gen-stage-caption">静息时 K⁺ 漏通道开放，向外的浓度差与向内的电场力相等，出 = 进（净流动 = 0）。</p>
+                <p class="card-caption" id="gen-stage-caption">静息时 K⁺ 漏通道开放，向外的浓度差与向内的电场力相等，已外流平衡（出 = 进）；可点上方「揭秘静息建立」看如何从 0 变到 -70 mV。</p>
               </div>
               <div class="legend-inline">
                 <span class="leg"><i class="dot dot-na"></i>Na⁺</span>
                 <span class="leg"><i class="dot dot-k"></i>K⁺</span>
-                <span class="leg"><i class="dot dot-cl"></i>Cl⁻(电中性伴随)</span>
+                <span class="leg deep-only" id="leg-gen-cl"><i class="dot dot-cl"></i>Cl⁻(伴随)</span>
                 <span class="leg"><i class="dot dot-a"></i>A⁻(膜内负电大分子)</span>
               </div>
             </div>
@@ -90,8 +94,8 @@
               <canvas id="canvas-gen" width="840" height="460" aria-label="静息电位与动作电位细胞膜通道与离子流动动画"></canvas>
             </div>
             <div class="callout-bar" id="gen-callout">
-              <span class="callout-tag" id="gen-callout-tag">核心机制</span>
-              <span class="callout-text" id="gen-callout-text">静息时 K⁺ 并非单向无止境流出：外流带出的正电荷迅速建立“外正内负”电场，把 K⁺ 往回拉；当浓度推力 = 电场拉力时，净外流归零，电位稳定在 -70.0 mV。</span>
+              <span class="callout-tag" id="gen-callout-tag">双力拔河平衡</span>
+              <span class="callout-text" id="gen-callout-text">静息时 K⁺ 先顺浓度差外流建立“外正内负”电场；随后向内的电场力把 K⁺ 往回拉，两力相等时达到动态平衡（出 = 进），电位稳在 -70.0 mV。</span>
             </div>
           </div>
 
@@ -102,38 +106,41 @@
                 <span class="voltage-pill" id="gen-vm-badge">-70.0 mV</span>
               </div>
               <div class="scope-wrap">
-                <canvas id="scope-gen" width="420" height="205" aria-label="膜电位随时间变化曲线"></canvas>
+                <canvas id="scope-gen" width="420" height="205" aria-label="膜内电位随时间变化曲线"></canvas>
               </div>
             </div>
 
             <div class="panel-card" id="gen-perm-card">
               <div class="card-head compact">
-                <h3 class="card-title">膜通透性权重（谁开大门谁主导）</h3>
-                <span class="mini-note" id="gen-perm-winner">K⁺ 主导</span>
+                <h3 class="card-title">谁开大门谁主导（通透性）</h3>
+                <span class="mini-note" id="gen-perm-winner">K⁺ 通道主导</span>
               </div>
               <div class="perm-bars">
                 <div class="perm-row">
-                  <span class="perm-label">P<sub>K</sub> (K⁺ 通道)</span>
+                  <span class="perm-label">K⁺ 门开放度 <small>(P<sub>K</sub>)</small></span>
                   <div class="perm-track"><div class="perm-fill fill-k" id="gen-pk-bar" style="width: 86%"></div></div>
                   <span class="perm-val" id="gen-pk-val">高</span>
                 </div>
                 <div class="perm-row">
-                  <span class="perm-label">P<sub>Na</sub> (Na⁺ 通道)</span>
+                  <span class="perm-label">Na⁺ 门开放度 <small>(P<sub>Na</sub>)</small></span>
                   <div class="perm-track"><div class="perm-fill fill-na" id="gen-pna-bar" style="width: 4%"></div></div>
                   <span class="perm-val" id="gen-pna-val">关闭</span>
                 </div>
+              </div>
+              <div class="pump-divider">
+                <span class="pump-subhead">后台主动维护（耗 ATP · 维持浓度差）</span>
                 <div class="perm-row">
-                  <span class="perm-label">Na⁺-K⁺ 泵效率</span>
+                  <span class="perm-label">Na⁺-K⁺ 泵运转</span>
                   <div class="perm-track"><div class="perm-fill fill-pump" id="gen-pump-bar" style="width: 20%"></div></div>
                   <span class="perm-val" id="gen-pump-val">20%</span>
                 </div>
+                <p class="micro-note" id="gen-pump-note">静息基础维持（约 20%）；兴奋后胞内局部 [Na⁺] 升高会激活泵加速至 85%–95%。</p>
               </div>
-              <p class="micro-note" id="gen-pump-note">静息基础维持（约 20%）；兴奋后胞内局部 [Na⁺] 升高会显著激活钠钾泵加速运转（可达 85%–95%）。</p>
             </div>
 
             <div class="panel-card" id="gen-conc-card">
               <div class="card-head compact">
-                <h3 class="card-title">实时浓度与倍数监测</h3>
+                <h3 class="card-title">膜内外真实浓度格局</h3>
                 <span class="mini-note">37℃ 哺乳动物神经元</span>
               </div>
               <table class="data-table">
@@ -142,25 +149,25 @@
                     <th>离子</th>
                     <th>膜外 (mM)</th>
                     <th>膜内 (mM)</th>
-                    <th>相对倍数</th>
+                    <th>高低格局</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td><strong class="txt-na">Na⁺</strong></td>
-                    <td class="num" id="gen-na-out">145.00</td>
-                    <td class="num" id="gen-na-in">15.00</td>
-                    <td class="num" id="gen-na-ratio">外高 9.7:1</td>
+                    <td class="num" id="gen-na-out">145</td>
+                    <td class="num" id="gen-na-in">15</td>
+                    <td class="num" id="gen-na-ratio">外高 ~10 倍</td>
                   </tr>
                   <tr>
                     <td><strong class="txt-k">K⁺</strong></td>
-                    <td class="num" id="gen-k-out">4.50</td>
-                    <td class="num" id="gen-k-in">140.00</td>
-                    <td class="num" id="gen-k-ratio">内高 1:31.1</td>
+                    <td class="num" id="gen-k-out">4.5</td>
+                    <td class="num" id="gen-k-in">140</td>
+                    <td class="num" id="gen-k-ratio">内高 ~31 倍</td>
                   </tr>
                 </tbody>
               </table>
-              <p class="micro-note" id="gen-flux-note">单次兴奋跨膜离子量仅在微摩尔级（变化 &lt; 0.1%），<strong>膜内外始终保持“外高钠、内高钾”</strong>，电位反转仅由贴膜薄层电荷引起。</p>
+              <p class="micro-note" id="gen-flux-note">单次兴奋跨膜离子量极微（变化 &lt; 0.1%），<strong>全程保持“外高钠、内高钾”不翻转</strong>，电位反转仅发生在贴膜薄层。</p>
             </div>
           </aside>
         </div>
@@ -171,20 +178,20 @@
         <div class="preset-bar" id="conc-presets">
           <span class="preset-label">课堂预设实验：</span>
           <button type="button" class="preset-btn active" data-preset="normal">正常生理液</button>
-          <button type="button" class="preset-btn" data-preset="lowNa">低外 Na⁺ (70 mM)</button>
-          <button type="button" class="preset-btn" data-preset="highNa">高外 Na⁺ (210 mM)</button>
-          <button type="button" class="preset-btn" data-preset="highK">高外 K⁺ (14 mM)</button>
-          <button type="button" class="preset-btn" data-preset="lowK">低外 K⁺ (2.0 mM)</button>
+          <button type="button" class="preset-btn" data-preset="lowNa">低外 Na⁺ (70)</button>
+          <button type="button" class="preset-btn" data-preset="highNa">高外 Na⁺ (210)</button>
+          <button type="button" class="preset-btn" data-preset="highK">高外 K⁺ (14)</button>
+          <button type="button" class="preset-btn" data-preset="lowK">低外 K⁺ (2.0)</button>
           <div class="preset-spacer"></div>
-          <button type="button" class="btn-primary" id="conc-btn-stim">施加适宜刺激并记录</button>
-          <button type="button" class="btn-warn-outline" id="conc-btn-myth">⚡ 破除常见误区</button>
+          <button type="button" class="btn-primary" id="conc-btn-stim">施加刺激验证曲线</button>
+          <button type="button" class="btn-warn-outline" id="conc-btn-myth">⚡ 破除误区：加 K⁺≠加正电</button>
         </div>
 
         <div class="conc-controls-strip" id="conc-sliders">
           <div class="slider-box">
             <div class="slider-head">
-              <label for="slider-na">细胞外 [Na⁺] <span class="slider-sub">（等渗电中性 NaCl 体系）</span></label>
-              <span class="slider-readout txt-na"><strong id="val-na">145</strong> mM · 外:内 <strong id="ratio-na">9.7:1</strong></span>
+              <label for="slider-na">细胞外 [Na⁺] <span class="slider-sub">（加盐溶液：Na⁺ 与 Cl⁻ 成对增减）</span></label>
+              <span class="slider-readout txt-na"><strong id="val-na">145</strong> mM · 外高 <strong id="ratio-na">9.7</strong> 倍</span>
             </div>
             <input type="range" id="slider-na" min="35" max="230" step="5" value="145">
             <div class="slider-ticks"><span>35 (极低)</span><span>70 (低钠)</span><span>145 (正常)</span><span>230 (高钠)</span></div>
@@ -192,8 +199,8 @@
 
           <div class="slider-box">
             <div class="slider-head">
-              <label for="slider-k">细胞外 [K⁺] <span class="slider-sub">（等渗电中性 KCl 体系）</span></label>
-              <span class="slider-readout txt-k"><strong id="val-k">4.5</strong> mM · 内:外 <strong id="ratio-k">31.1:1</strong></span>
+              <label for="slider-k">细胞外 [K⁺] <span class="slider-sub">（加盐溶液：K⁺ 与 Cl⁻ 成对增减）</span></label>
+              <span class="slider-readout txt-k"><strong id="val-k">4.5</strong> mM · 内高 <strong id="ratio-k">31.1</strong> 倍</span>
             </div>
             <input type="range" id="slider-k" min="1.5" max="18" step="0.5" value="4.5">
             <div class="slider-ticks"><span>1.5 (低钾)</span><span>4.5 (正常)</span><span>10</span><span>18 (高钾)</span></div>
@@ -202,10 +209,10 @@
           <div class="neutral-meter" id="neutral-meter">
             <div class="neutral-top">
               <span class="neutral-dot" id="neutral-dot"></span>
-              <span class="neutral-title">膜外体相净电荷</span>
-              <strong class="neutral-val">0</strong>
+              <span class="neutral-title">膜外溶液整体不带电</span>
+              <strong class="neutral-val">净电荷 0</strong>
             </div>
-            <p class="neutral-desc" id="neutral-desc">Σ阳离子 = Σ阴离子 · 恒定电中性（加的是盐溶液，阳离子与 Cl⁻ 成对增减）</p>
+            <p class="neutral-desc" id="neutral-desc">加的是电中性盐溶液，阳离子与 Cl⁻ 成对增减，不会直接让膜外多出正电荷。</p>
           </div>
         </div>
 
@@ -213,11 +220,11 @@
           <div class="canvas-card" id="conc-canvas-card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">电中性外液滴加 · 双力拔河实时响应</h2>
-                <p class="card-caption" id="conc-canvas-caption">拖动滑块时，顶部滴管向体相溶液滴入电中性盐溶液；观察 K⁺/Na⁺ 浓度差箭头如何改变拔河平衡点。</p>
+                <h2 class="card-title">改变膜外浓度 · 通道流量与双力实时响应</h2>
+                <p class="card-caption" id="conc-canvas-caption">调节上方滑块或预设按钮，观察对应离子通道的浓度差箭头、跨膜流量与曲线如何变化。</p>
               </div>
               <label class="toggle-chip" for="conc-chk-cl">
-                <input type="checkbox" id="conc-chk-cl" checked>
+                <input type="checkbox" id="conc-chk-cl">
                 <span>显示伴随 Cl⁻</span>
               </label>
             </div>
@@ -225,27 +232,33 @@
               <canvas id="canvas-conc" width="840" height="420" aria-label="改变膜外钠钾浓度时的电中性液滴与双力拔河动画"></canvas>
             </div>
             <div class="causal-card" id="conc-causal-card">
-              <div class="causal-title" id="conc-causal-title">当前处于正常生理浓度基线</div>
-              <p class="causal-chain" id="conc-causal-chain">正常生理液中：静息电位由 K⁺ 通道主导（-70.0 mV），动作电位峰值由 Na⁺ 通道主导（+35.1 mV）。请拖动上方滑块或点击预设按钮观察对照曲线偏移。</p>
+              <div class="causal-title" id="conc-causal-title">正常生理液基线（对照组）</div>
+              <div class="causal-steps" id="conc-causal-steps">
+                <span class="c-step">① 正常外液：Na⁺ 外高 ~10 倍、K⁺ 内高 ~31 倍</span>
+                <span class="c-arrow">→</span>
+                <span class="c-step">② 静息看 K⁺ 门（-70.0 mV），峰值看 Na⁺ 门（+35.1 mV）</span>
+                <span class="c-arrow">→</span>
+                <span class="c-step">③ 请点上方预设或拖滑块对比虚线</span>
+              </div>
             </div>
           </div>
 
           <aside class="side-column">
             <div class="panel-card" id="conc-scope-card">
               <div class="card-head compact">
-                <h3 class="card-title">双曲线叠加示波器（灰虚线 = 正常对照）</h3>
+                <h3 class="card-title">双曲线对比（灰虚线 = 正常对照）</h3>
               </div>
               <div class="scope-wrap tall">
                 <canvas id="scope-conc" width="420" height="255" aria-label="正常生理液对照曲线与当前实验浓度膜电位曲线叠加对比"></canvas>
               </div>
               <div class="delta-grid">
                 <div class="delta-tile">
-                  <span class="delta-label">静息电位 V<sub>rest</sub></span>
+                  <span class="delta-label">静息电位（基线）</span>
                   <strong class="delta-val" id="conc-vrest-now">-70.0 mV</strong>
                   <span class="delta-diff" id="conc-vrest-diff">与对照一致</span>
                 </div>
                 <div class="delta-tile">
-                  <span class="delta-label">动作电位峰值 V<sub>peak</sub></span>
+                  <span class="delta-label">动作电位峰值（波尖）</span>
                   <strong class="delta-val" id="conc-vpeak-now">+35.1 mV</strong>
                   <span class="delta-diff" id="conc-vpeak-diff">与对照一致</span>
                 </div>
@@ -253,14 +266,14 @@
             </div>
 
             <div class="panel-card" id="conc-why-card">
-              <h3 class="card-title">为什么各自只主要影响一个电位？</h3>
+              <h3 class="card-title">一句话记住：为什么各自只影响一个电位？</h3>
               <ul class="bullet-list">
-                <li><strong>静息态（K⁺ 门开，Na⁺ 门锁）</strong>：膜对 K⁺ 通透性极高、对 Na⁺ 极低，故 <code>[K⁺]外</code> 显著改变静息电位，而 <code>[Na⁺]外</code> 几乎不影响静息电位。</li>
-                <li><strong>兴奋峰值（Na⁺ 门暴开，占绝对主导）</strong>：峰值瞬间 <code>P<sub>Na</sub> ≫ P<sub>K</sub></code>，膜电位几乎全由 Na⁺ 内流决定，故 <code>[Na⁺]外</code> 显著改变峰值，而 <code>[K⁺]外</code> 对峰值本身几乎无直接影响。</li>
+                <li><strong>静息时（K⁺ 门开，Na⁺ 门锁）</strong>：膜外 Na⁺ 进不来，所以只看 <code>[K⁺]外</code> 改变静息电位。</li>
+                <li><strong>兴奋达峰时（Na⁺ 门暴开主控）</strong>：电位几乎全由 Na⁺ 内流决定，所以只看 <code>[Na⁺]外</code> 改变峰值。</li>
               </ul>
               <details class="adv-details" id="conc-adv-note">
                 <summary>科学边界拓展（大学生理学注记 · 默认高考标准口径）</summary>
-                <p>本模拟默认采用高中生物高考标准口径（高外 K⁺ 仅减小静息电位绝对值，峰值基本不变）。在真实人体生理学中，若发生<strong>严重高血钾</strong>使静息电位持续大幅去极化，会导致部分电压门控 Na⁺ 通道提前失活（去极化阻滞），从而间接使动作电位峰值略降甚至无法触发。真实实验配液亦通过等渗代换（如以氯化胆碱替代部分 NaCl）同时维持电中性与渗透压恒定。</p>
+                <p>本模拟默认采用高中生物高考标准口径（高外 K⁺ 仅减小静息电位绝对值，峰值基本不变）。在真实人体生理学中，严重高血钾使静息电位持续大幅去极化，会间接导致部分电压门控 Na⁺ 通道失活（去极化阻滞），使峰值略降甚至无法触发。真实实验配液亦通过等渗代换（如氯化胆碱替代部分 NaCl）同时维持电中性与渗透压恒定。</p>
               </details>
             </div>
           </aside>
@@ -275,7 +288,8 @@
             <button type="button" class="seg-btn" id="cond-mode-galv" data-condmode="galv">B. 灵敏电流表偏转与突触延搁实验室</button>
           </div>
           <div class="cond-sync-badge" id="cond-sync-badge">
-            当前联动外液：Na⁺ <strong id="cond-na-label">145</strong> mM · K⁺ <strong id="cond-k-label">4.5</strong> mM（可在 02 页调节）
+            <span>外液联动：Na⁺ <strong id="cond-na-label">145</strong> · K⁺ <strong id="cond-k-label">4.5</strong> mM</span>
+            <button type="button" class="btn-mini-reset" id="cond-btn-reset-conc" hidden>恢复正常外液</button>
           </div>
         </div>
 
@@ -285,7 +299,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">兴奋在神经纤维上的双向传导（点击任意区段施加刺激）</h2>
-                <p class="card-caption" id="axon-caption">点击下方轴突的 A–G 任意区段施加刺激，观察局部电流方向、双向传导及绝对不应期如何防止兴奋折返。</p>
+                <p class="card-caption" id="axon-caption">点击下方轴突的 A–G 任意区段施加刺激，可随时按暂停或单步推进，指着环形箭头讲清局部电流方向。</p>
               </div>
               <div class="control-group">
                 <button type="button" class="btn-primary" id="axon-btn-mid">中点 D 刺激（双向）</button>
@@ -310,17 +324,17 @@
         <div class="cond-subview" id="cond-sub-galv" hidden>
           <div class="view-toolbar compact-bar">
             <div class="control-group">
-              <span class="preset-label">测量接法：</span>
-              <button type="button" class="preset-btn active" id="galv-type-dual" data-galvtype="dualCompare">同纤维对照（双极膜外 vs 一极外一极内）</button>
-              <button type="button" class="preset-btn" id="galv-type-syn" data-galvtype="withSynapse">跨突触双电极（均在膜外 · 突触延搁）</button>
-              <button type="button" class="preset-btn" id="galv-type-fiber" data-galvtype="singleFiber">单纤维双电极（均在膜外）</button>
+              <span class="preset-label">循序渐进：</span>
+              <button type="button" class="preset-btn active" id="galv-type-fiber" data-galvtype="singleFiber">① 单纤维双极（均膜外）</button>
+              <button type="button" class="preset-btn" id="galv-type-syn" data-galvtype="withSynapse">② 跨突触双极（突触延搁）</button>
+              <button type="button" class="preset-btn" id="galv-type-dual" data-galvtype="dualCompare">③ 进阶对照（均膜外 vs 一外一内）</button>
             </div>
             <div class="control-group">
-              <span class="preset-label">选择刺激位点：</span>
-              <button type="button" class="btn-primary" data-stim="a">刺激 a（左侧）</button>
-              <button type="button" class="btn-primary" data-stim="b">刺激 b（两极正中）</button>
-              <button type="button" class="btn-primary" data-stim="c">刺激 c（偏右/突触右）</button>
-              <button type="button" class="btn-primary" data-stim="d">刺激 d（最右侧）</button>
+              <span class="preset-label">点击刺激：</span>
+              <button type="button" class="btn-primary" id="stim-btn-a" data-stim="a">a（左极外侧）</button>
+              <button type="button" class="btn-primary" id="stim-btn-b" data-stim="b">b（两极正中）</button>
+              <button type="button" class="btn-primary" id="stim-btn-c" data-stim="c">c（两极间偏右）</button>
+              <button type="button" class="btn-primary" id="stim-btn-d" data-stim="d">d（右极外侧）</button>
               <button type="button" class="btn-secondary" id="galv-btn-pause">暂停</button>
               <button type="button" class="btn-secondary" id="galv-btn-slow" aria-pressed="false">慢速 0.3×</button>
               <button type="button" class="btn-secondary" id="galv-btn-reset">归零</button>
@@ -332,35 +346,35 @@
               <div class="card-head">
                 <div>
                   <h2 class="card-title">神经传导与电流表偏转实时模拟</h2>
-                  <p class="card-caption" id="galv-caption">同纤维对照模式：上表两极均接膜外（静息指 0，测两点电位差）；下表一极膜外、一极膜内（静息即偏向 -70 mV，直接测跨膜电位反转）！</p>
+                  <p class="card-caption" id="galv-caption">① 单纤维双电极（均接在膜外）：静息时两极均为外正，指针指 0；哪侧电极先兴奋变为外负，膜外电流就流向哪侧，指针即向哪侧偏转。</p>
                 </div>
               </div>
               <div class="canvas-wrap">
-                <canvas id="canvas-galv" width="840" height="450" aria-label="灵敏电流表指针偏转与突触延搁实验动画"></canvas>
+                <canvas id="canvas-galv" width="840" height="440" aria-label="灵敏电流表指针偏转与突触延搁实验动画"></canvas>
               </div>
             </div>
 
             <aside class="side-column">
               <div class="panel-card" id="galv-log-card">
-                <h3 class="card-title">偏转记录与高考结论</h3>
+                <h3 class="card-title">偏转记录与破题口诀</h3>
                 <div class="galv-summary">
                   <div class="galv-stat">
                     <span>当前刺激位点</span>
                     <strong id="galv-cur-stim">未刺激</strong>
                   </div>
                   <div class="galv-stat">
-                    <span>指针偏转次数</span>
+                    <span>指针偏转结果</span>
                     <strong id="galv-cur-count">0 次</strong>
                   </div>
                 </div>
                 <div class="galv-steps" id="galv-steps">
-                  <p class="empty-hint">请点击上方 <strong>a / b / c / d</strong> 任一位点施加刺激。</p>
+                  <p class="empty-hint">请先猜一猜指针偏转几次，再点击上方 <strong>a / b / c / d</strong> 验证！</p>
                 </div>
                 <div class="galv-rule-box" id="galv-rule-box">
-                  <strong>核心破题口诀：</strong><br>
-                  1. <strong>同纤维双极均在膜外</strong>：静息无电位差指针指 <strong>0</strong>；刺激 a 发生<strong>2 次相反偏转</strong>，刺激两极正中 b <strong>不偏转（0 次）</strong>。<br>
-                  2. <strong>同纤维一极膜外、一极膜内</strong>：静息即测得外正内负，指针<strong>初始偏转在 -70 mV</strong>！无论刺激 a 还是 b，兴奋传到电极位点时均<strong>跨过 0 反转至 +35 mV 再回到 -70 mV</strong>（这就是动作电位曲线的真实测法！）。<br>
-                  3. <strong>跨突触双电极（均在膜外）</strong>：刺激正中 b 时右侧存在<strong>突触延搁</strong> → <strong>偏转 2 次</strong>；刺激突触右侧 c/d 时单向传递阻断逆传 → <strong>仅偏转 1 次</strong>！
+                  <strong>当前模式破题要点：</strong><br>
+                  • 两极均接膜外时，静息电位差为 0，指针垂直指 <strong>0</strong>。<br>
+                  • 刺激 <strong>a / c / d</strong>：兴奋先后到达两极 → <strong>2 次方向相反偏转</strong>。<br>
+                  • 刺激两极正中 <strong>b</strong>：兴奋同时到达两极 → <strong>不偏转（0 次）</strong>。
                 </div>
               </div>
             </aside>
@@ -372,33 +386,34 @@
       <section class="view-panel" id="view-synapse" role="tabpanel" aria-labelledby="tab-synapse" hidden>
         <div class="view-toolbar" id="syn-toolbar">
           <div class="seg-switch" role="group" aria-label="神经递质类型选择">
-            <button type="button" class="seg-btn active" id="syn-nt-ex" data-nt="excitatory">兴奋性递质（如乙酰胆碱 ACh · Na⁺ 内流）</button>
-            <button type="button" class="seg-btn" id="syn-nt-in" data-nt="inhibitory">抑制性递质（如 GABA · Cl⁻ 内流）</button>
+            <button type="button" class="seg-btn active" id="syn-nt-ex" data-nt="excitatory">兴奋性递质（乙酰胆碱 ACh · Na⁺内流）</button>
+            <button type="button" class="seg-btn" id="syn-nt-in" data-nt="inhibitory">抑制性递质（GABA · Cl⁻内流）</button>
           </div>
           <div class="control-group">
             <button type="button" class="btn-primary" id="syn-btn-fire">突触前兴奋（完整传递）</button>
             <button type="button" class="btn-warn-outline" id="syn-btn-reverse">反向刺激后神经元</button>
             <button type="button" class="btn-secondary" id="syn-btn-pause">暂停</button>
             <button type="button" class="btn-secondary" id="syn-btn-slow" aria-pressed="false">慢速 0.3×</button>
+            <button type="button" class="btn-outline" id="syn-btn-toggle-drugs" aria-expanded="false">💊 药物/毒素实验 ▾</button>
           </div>
         </div>
 
-        <div class="drug-bar" id="syn-drug-bar" role="group" aria-label="药物与毒素作用靶点模拟">
-          <span class="preset-label">药物/毒素靶点实验：</span>
+        <div class="drug-bar" id="syn-drug-bar" role="group" aria-label="药物与毒素作用靶点模拟" hidden>
+          <span class="preset-label">高考高频药物/毒素靶点：</span>
           <button type="button" class="drug-btn active" data-drug="none">正常（无药物）</button>
-          <button type="button" class="drug-btn" data-drug="botulinum">阻断 Ca²⁺ / 胞吐（肉毒毒素）</button>
-          <button type="button" class="drug-btn" data-drug="curare">受体拮抗剂（箭毒/蛇毒）</button>
-          <button type="button" class="drug-btn" data-drug="organophosphate">抑制降解酶（有机磷农药）</button>
-          <button type="button" class="drug-btn" data-drug="cocaine">抑制重摄取（可卡因/SSRI）</button>
-          <button type="button" class="drug-btn" data-drug="sedative">增强 Cl⁻ 通道（镇静剂）</button>
+          <button type="button" class="drug-btn" data-drug="botulinum">阻断 Ca²⁺/胞吐（肉毒毒素）</button>
+          <button type="button" class="drug-btn" data-drug="curare">占受体不开门（箭毒/蛇毒）</button>
+          <button type="button" class="drug-btn" data-drug="organophosphate">抑降解酶（有机磷农药）</button>
+          <button type="button" class="drug-btn" data-drug="cocaine">抑回收（可卡因/抗抑郁药 SSRI）</button>
+          <button type="button" class="drug-btn" data-drug="sedative">增强 Cl⁻内流（镇静剂）</button>
         </div>
 
         <div class="stage-strip" id="syn-stage-strip" role="group" aria-label="突触传递分步观察">
-          <button type="button" class="stage-btn active" data-synstage="0">① 兴奋抵达与 Ca²⁺ 内流</button>
-          <button type="button" class="stage-btn" data-synstage="1">② 突触小泡胞吐释放</button>
-          <button type="button" class="stage-btn" data-synstage="2">③ 突触间隙（组织液）扩散</button>
-          <button type="button" class="stage-btn" data-synstage="3">④ 结合受体与离子通道开放</button>
-          <button type="button" class="stage-btn" data-synstage="4">⑤ 酶降解或重摄取终止信号</button>
+          <button type="button" class="stage-btn active" data-synstage="0">① Ca²⁺内流触发</button>
+          <button type="button" class="stage-btn" data-synstage="1">② 胞吐释放递质</button>
+          <button type="button" class="stage-btn" data-synstage="2">③ 组织液间隙扩散</button>
+          <button type="button" class="stage-btn" data-synstage="3">④ 结合受体开通道</button>
+          <button type="button" class="stage-btn" data-synstage="4">⑤ 酶降解或回收终止</button>
         </div>
 
         <div class="split-grid">
@@ -406,7 +421,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">突触超微结构与信号转换实时动画</h2>
-                <p class="card-caption" id="syn-caption">点击“突触前兴奋”观察电信号 → 化学信号 → 电信号全过程，或切换抑制性递质与不同药物靶点。</p>
+                <p class="card-caption" id="syn-caption">点击“突触前兴奋”观察电信号 → 化学信号 → 电信号全过程，可切换抑制性递质或展开右上角药物实验。</p>
               </div>
               <div class="signal-pills" id="syn-signal-pills">
                 <span class="sig-pill" id="sig-e1">电信号</span>
@@ -421,7 +436,7 @@
             </div>
             <div class="callout-bar" id="syn-callout">
               <span class="callout-tag" id="syn-callout-tag">突触传递</span>
-              <span class="callout-text" id="syn-callout-text">神经递质只存在于突触小泡中，只能由突触前膜通过胞吐释放，经组织液扩散作用于突触后膜特异性受体（递质不进入下一神经元）。</span>
+              <span class="callout-text" id="syn-callout-text">神经递质只存于突触小泡，只能由前膜胞吐释放并作用于后膜受体（递质不进入下一神经元）。注：阶段⑤并列演示降解与回收两种清除途径，不同递质各有主导方式。</span>
             </div>
           </div>
 
@@ -436,24 +451,24 @@
               </div>
               <div class="syn-outcome" id="syn-outcome-box">
                 <div class="outcome-head">
-                  <span class="outcome-badge badge-ex" id="syn-outcome-badge">等待刺激</span>
-                  <strong id="syn-outcome-title">兴奋性突触 · 正常生理传递</strong>
+                  <span class="outcome-badge badge-ex" id="syn-outcome-badge">本次结果：后膜兴奋</span>
+                  <strong id="syn-outcome-title">兴奋性递质（乙酰胆碱 ACh）· 正常传递</strong>
                 </div>
-                <p id="syn-outcome-desc">兴奋抵达后，ACh 与后膜受体结合打开 Na⁺ 通道，Na⁺ 内流使后膜跨过 -55 mV 阈电位并爆发动作电位（外正内负 → 外负内正）。</p>
+                <p id="syn-outcome-desc">ACh 与后膜受体结合打开 Na⁺ 通道，Na⁺ 内流使后膜跨过 -55 mV 阈电位并爆发动作电位（外正内负 → 外负内正）。</p>
               </div>
             </div>
 
             <div class="panel-card" id="syn-key-card">
-              <h3 class="card-title">当前条件的高考考点拆解</h3>
+              <h3 class="card-title">高考核心考点速记</h3>
               <ul class="bullet-list" id="syn-points-list">
-                <li><strong>离子浓度依据</strong>：膜外 [Na⁺] ≈ 145 mM &gt; 膜内 15 mM；膜外 [Cl⁻] ≈ 115 mM &gt; 膜内 8 mM，均为顺浓度梯度协助扩散。</li>
-                <li><strong>易错纠偏</strong>：抑制性递质（如 GABA）也会引起突触后膜电位变化（Cl⁻ 内流导致<strong>超极化</strong>，外正内负更明显），而非“无电位变化”。</li>
-                <li><strong>单向传递</strong>：点击“反向刺激后神经元”可验证兴奋无法逆传过突触。</li>
+                <li><strong>顺浓度扩散</strong>：膜外 [Na⁺]≈145 &gt; 膜内 15 mM；膜外 [Cl⁻]≈115 &gt; 膜内 8 mM，跨膜均为协助扩散。</li>
+                <li><strong>易错纠偏</strong>：抑制性递质（GABA）也会引起后膜电位变化（Cl⁻ 内流导致<strong>超极化</strong>，曲线下凹更负），并非“无电位变化”。</li>
+                <li><strong>单向传递</strong>：点击“反向刺激后神经元”验证兴奋不能逆传过突触。</li>
               </ul>
-              <details class="adv-details" id="syn-cotrans-note" open>
-                <summary>深度辨析：一个突触前膜只含一种递质吗？谁决定兴奋还是抑制？</summary>
-                <p><strong>1. 并非绝对“一神经元一递质”：</strong>高中教学常按经典“戴尔原则”将单个突触简化为专一的兴奋性或抑制性突触；但现代神经科学已证实<strong>递质共存与共释放（Cotransmission）</strong>广泛存在——同一突触前末梢可同时含多种递质（常为“小分子递质 + 神经肽”，少数中枢末梢甚至可共释放谷氨酸与 GABA），并随刺激频率改变释放比例。</p>
-                <p><strong>2. 决定兴奋还是抑制的关键在「突触后膜受体」：</strong>同一种神经递质作用于不同受体可产生相反效应！例如<strong>乙酰胆碱（ACh）</strong>结合骨骼肌 N 型受体打开 Na⁺ 通道引起<strong>兴奋（收缩）</strong>，结合心肌 M 型受体则间接引起 K⁺ 外流导致<strong>抑制（心率减慢）</strong>。因此，突触性质由<strong>“递质 + 后膜特异性受体”</strong>共同决定。</p>
+              <details class="adv-details" id="syn-cotrans-note">
+                <summary>进阶辨析：一个突触前膜只含一种递质吗？谁决定兴奋还是抑制？</summary>
+                <p><strong>1. 并非绝对“一神经元一递质”：</strong>高中教学常将单个突触简化为专一的兴奋性或抑制性突触；现代神经科学证实许多突触前末梢存在<strong>递质共存与共释放</strong>（如小分子递质 + 神经肽，少数末梢还可共释放谷氨酸与 GABA）。</p>
+                <p><strong>2. 决定兴奋还是抑制的关键在「突触后膜受体」：</strong>同一种递质作用于不同受体可产生相反结果！例如<strong>乙酰胆碱（ACh）</strong>结合骨骼肌受体打开 Na⁺ 通道引起<strong>兴奋（收缩）</strong>，结合心肌受体则间接引起 K⁺ 外流导致<strong>抑制（心率减慢）</strong>。因此，突触效应由<strong>“递质 + 后膜特异性受体”</strong>共同决定。</p>
               </details>
             </div>
           </aside>
@@ -462,7 +477,7 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL: MYTH BUSTER (ELECTRONEUTRALITY) ==================== -->
+  <!-- ==================== MODAL: MYTH BUSTER ==================== -->
   <div class="modal-backdrop" id="myth-modal" hidden>
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="myth-title">
       <div class="modal-head">
@@ -474,15 +489,15 @@
           <div class="myth-box myth-wrong">
             <h3>❌ 常见错误直觉</h3>
             <p>“往膜外加了带正电的 K⁺ → 膜外阳离子直接变多 → 外正内负更明显 → 静息电位绝对值增大。”</p>
-            <p class="myth-why">错因：把“提高 K⁺ 浓度”误当成凭空往膜外撒了一把不带反离子的裸正电荷！</p>
+            <p class="myth-why">错因：误把“加钾离子溶液”当成了凭空往膜外撒了一把裸正电荷！</p>
           </div>
           <div class="myth-box myth-right">
             <h3>✅ 真实实验与物理机制</h3>
-            <p>实验室加入的是<strong>电中性的盐溶液（如 KCl）</strong>：每增加 1 个 <strong>K⁺</strong>，必然成对伴随 1 个 <strong>Cl⁻</strong>，膜外体相溶液整体<strong>永远呈电中性（净电荷 = 0）</strong>。</p>
-            <p>真正被改变的只是 <strong>K⁺ 跨膜浓度差变小</strong> → 向外的化学浓度推力减弱 → 静息 K⁺ 外流减少 → 贴膜薄层的净电荷差反而变小 → <strong>静息电位绝对值减小</strong>（如 -70 mV → -52 mV）！</p>
+            <p>加进去的是<strong>电中性的盐溶液（如 KCl）</strong>：每多 1 个 <strong>K⁺</strong>，必然成对伴随 1 个 <strong>Cl⁻</strong>，膜外溶液整体<strong>永远不带净电（净电荷 = 0）</strong>。</p>
+            <p>真正改变的只是 <strong>K⁺ 跨膜浓度差变小</strong> → 向外浓度差减弱 → 静息 K⁺ 外流减少 → 贴膜薄层电荷差变小 → <strong>静息电位绝对值减小</strong>（-70 → -52.4 mV）！</p>
           </div>
         </div>
-        <p class="myth-foot">同理，提高膜外 [Na⁺] 加入的也是电中性 NaCl 溶液，膜外体相净电荷依旧为 0；由于静息时电压门控 Na⁺ 通道关闭，它不影响静息电位，只在兴奋时因 Na⁺ 浓度差增大而提高动作电位峰值。</p>
+        <p class="myth-foot">同理，提高膜外 [Na⁺] 加入的也是电中性 NaCl 溶液，膜外整体净电荷依旧为 0；由于静息时 Na⁺ 门关闭，它不影响静息电位，只在兴奋时因浓度差增大而提高峰值。</p>
       </div>
     </div>
   </div>
@@ -517,8 +532,8 @@
               </tr>
               <tr>
                 <td><strong>传导 / 传递方向</strong></td>
-                <td>离体神经纤维上可<strong>双向传导</strong>（反射弧内受感受器与突触限制为单向）</td>
-                <td><strong>单向传递</strong>（递质只存于突触小泡，只能由前膜释放并作用于后膜）</td>
+                <td>离体神经纤维上可<strong>双向传导</strong>（反射弧内为单向）</td>
+                <td><strong>单向传递</strong>（递质只存于突触小泡，只能由前膜释放作用于后膜）</td>
               </tr>
               <tr>
                 <td><strong>速度</strong></td>
@@ -533,12 +548,12 @@
               <tr>
                 <td><strong>生理结果</strong></td>
                 <td>引起相邻未兴奋区产生动作电位</td>
-                <td>取决于递质类型：<strong>兴奋性递质（Na⁺ 内流 → 兴奋）</strong>或<strong>抑制性递质（Cl⁻ 内流/K⁺ 外流 → 抑制）</strong></td>
+                <td>取决于递质与受体：<strong>兴奋性（Na⁺ 内流 → 兴奋）</strong>或<strong>抑制性（Cl⁻ 内流/K⁺ 外流 → 抑制）</strong></td>
               </tr>
               <tr>
                 <td><strong>典型药物干扰</strong></td>
                 <td>河豚毒素（阻断 Na⁺ 通道）等</td>
-                <td>肉毒毒素（阻断胞吐）、箭毒（拮抗受体）、有机磷农药（抑酶→持续作用）、可卡因/SSRI（抑回收→滞留）</td>
+                <td>肉毒毒素（阻断胞吐）、箭毒（占受体）、有机磷农药（抑酶→持续作用）、可卡因/抗抑郁药 SSRI（抑回收）</td>
               </tr>
             </tbody>
           </table>

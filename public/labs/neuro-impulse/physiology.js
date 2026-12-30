@@ -185,7 +185,7 @@
     };
   }
 
-  // Causal teaching text generator for View 2
+  // Structured 3-step plain-language causal explainer for View 2
   function explainConcentrationChange(naOut, kOut) {
     const cur = computePotentials(naOut, kOut);
     const dRest = Number((cur.vRest - BASELINE.vRest).toFixed(1));
@@ -196,32 +196,64 @@
     if (!naChanged && !kChanged) {
       return {
         title: "正常生理液基线（对照组）",
-        chain: "膜外 [Na⁺] = 145 mM（外高约 9.7 倍）、膜外 [K⁺] = 4.5 mM（内高约 31.1 倍）。静息电位由 K⁺ 通道主导（-70.0 mV），动作电位峰值由 Na⁺ 通道主导（+35.1 mV）。"
+        steps: [
+          "① 正常外液：Na⁺ 外高 ~10 倍、K⁺ 内高 ~31 倍",
+          "② 静息看 K⁺ 门（-70.0 mV），峰值看 Na⁺ 门（+35.1 mV）",
+          "③ 请点上方预设或拖滑块，对照灰虚线看偏移"
+        ]
       };
     }
 
-    const parts = [];
-    if (kChanged) {
+    if (kChanged && !naChanged) {
       if (kOut > CONST.K_OUT_BASE) {
-        parts.push(`加入电中性 KCl（膜外体相净电荷仍为 0）→ 膜外 [K⁺] 升至 ${kOut} mM → 膜内外 K⁺ 浓度差减小 → 向外浓度推力减弱 → 静息 K⁺ 外流减少 → 静息电位绝对值减小（上移至 ${cur.vRest} mV，Δ=${dRest > 0 ? "+" : ""}${dRest} mV）；而兴奋峰值瞬间 Na⁺ 通道主控（P_Na ≫ P_K），峰值几乎不变（${cur.vPeak} mV）。`);
-      } else {
-        parts.push(`降低等渗电中性外液 K⁺（膜外体相净电荷仍为 0）→ 膜外 [K⁺] 降至 ${kOut} mM → 膜内外 K⁺ 浓度差增大 → 向外浓度推力增强 → 静息 K⁺ 外流增多 → 静息电位绝对值增大（超极化至 ${cur.vRest} mV，Δ=${dRest} mV）；兴奋峰值由 Na⁺ 主控，基本不变（${cur.vPeak} mV）。`);
+        return {
+          title: `高外 K⁺（${kOut} mM）：静息线上移（绝对值变小），峰值基本不变`,
+          steps: [
+            `① 加盐溶液 KCl（外液净电荷仍为 0）→ K⁺ 浓度差减小`,
+            `② 静息 K⁺ 外流减少 → 贴膜电荷差变小`,
+            `③ 静息电位上移至 ${cur.vRest} mV（绝对值变小 ${Math.abs(dRest)} mV）；峰值仍由 Na⁺ 门主控（${cur.vPeak} mV）`
+          ]
+        };
       }
+      return {
+        title: `低外 K⁺（${kOut} mM）：静息线下移（绝对值变大），峰值基本不变`,
+        steps: [
+          `① 降低外液 K⁺（外液净电荷仍为 0）→ K⁺ 浓度差增大`,
+          `② 静息 K⁺ 外流增多 → 贴膜电荷差变大`,
+          `③ 静息电位下移至 ${cur.vRest} mV（绝对值变大 ${Math.abs(dRest)} mV）；峰值仍由 Na⁺ 门主控（${cur.vPeak} mV）`
+        ]
+      };
     }
-    if (naChanged) {
+
+    if (naChanged && !kChanged) {
       if (naOut < CONST.NA_OUT_BASE) {
-        const extra = cur.vPeak <= 0 ? "（浓度差过小，已无法反转为正电位，兴奋难以有效传导！）" : "";
-        parts.push(`降低等渗电中性外液 Na⁺（膜外体相净电荷仍为 0）→ 膜外 [Na⁺] 降至 ${naOut} mM → Na⁺ 浓度差减小 → 兴奋时 Na⁺ 内流减少 → 动作电位峰值显著降低至 ${cur.vPeak} mV（Δ=${dPeak} mV）${extra}；静息时电压门控 Na⁺ 通道关闭，静息电位几乎不变（${cur.vRest} mV）。`);
-      } else {
-        parts.push(`加入电中性 NaCl（膜外体相净电荷仍为 0）→ 膜外 [Na⁺] 升至 ${naOut} mM → Na⁺ 浓度差增大 → 兴奋时 Na⁺ 内流增强 → 动作电位峰值升高至 ${cur.vPeak} mV（Δ=+${dPeak} mV）；静息时 Na⁺ 通道关闭，静息电位几乎不变（${cur.vRest} mV）。`);
+        return {
+          title: `低外 Na⁺（${naOut} mM）：动作电位峰值下降，静息电位基本不变`,
+          steps: [
+            `① 降低外液 Na⁺（外液净电荷仍为 0）→ Na⁺ 浓度差减小`,
+            `② 兴奋时 Na⁺ 内流减少${cur.vPeak <= 0 ? "（已无法翻转为正电位！）" : ""}`,
+            `③ 峰值降至 ${cur.vPeak > 0 ? "+" : ""}${cur.vPeak} mV（下降 ${Math.abs(dPeak)} mV）；静息时 Na⁺ 门关闭，基线几乎不变（${cur.vRest} mV）`
+          ]
+        };
       }
+      return {
+        title: `高外 Na⁺（${naOut} mM）：动作电位峰值升高，静息电位基本不变`,
+        steps: [
+          `① 加盐溶液 NaCl（外液净电荷仍为 0）→ Na⁺ 浓度差增大`,
+          `② 兴奋时 Na⁺ 内流增多`,
+          `③ 峰值升至 +${cur.vPeak} mV（升高 ${Math.abs(dPeak)} mV）；静息时 Na⁺ 门关闭，基线几乎不变（${cur.vRest} mV）`
+        ]
+      };
     }
 
-    let title = "综合改变膜外 Na⁺ 与 K⁺ 浓度";
-    if (kChanged && !naChanged) title = kOut > CONST.K_OUT_BASE ? "高外 K⁺：静息电位绝对值减小，峰值基本不变" : "低外 K⁺：静息电位绝对值增大，峰值基本不变";
-    if (naChanged && !kChanged) title = naOut < CONST.NA_OUT_BASE ? "低外 Na⁺：动作电位峰值降低，静息电位基本不变" : "高外 Na⁺：动作电位峰值升高，静息电位基本不变";
-
-    return { title, chain: parts.join(" ") };
+    return {
+      title: `同时改变膜外 Na⁺（${naOut} mM）与 K⁺（${kOut} mM）`,
+      steps: [
+        `① K⁺ 变化主导静息电位 → 基线移至 ${cur.vRest} mV`,
+        `② Na⁺ 变化主导动作电位 → 峰值移至 ${cur.vPeak > 0 ? "+" : ""}${cur.vPeak} mV`,
+        `③ 膜外溶液整体始终电中性（净电荷 = 0）`
+      ]
+    };
   }
 
   // Postsynaptic waveform sampler for View 4 (t in [0, 10] ms)
